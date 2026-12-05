@@ -4,4 +4,4 @@
 
 ## GitHub Pages
 
-推送至 `main` 後，網站會由 GitHub Pages 託管。
+https://kenkwong0628.github.io/us-trip-itinerary/
