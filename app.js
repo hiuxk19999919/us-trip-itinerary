@@ -411,26 +411,15 @@
       dateLabel: "1",
       month: "Feb",
       dow: "一",
-      title: "達拉斯文化半日 · 返港",
+      title: "清晨赴機場 · 返港",
       place: "Dallas, TX → Hong Kong",
       items: [
         {
-          time: "白天（DMA 當天休館）",
-          title: "達拉斯市區 · 改選開放景點",
-          transport: { label: "參觀", tone: "water" },
-          note: "DMA 週一休館（三至日 11:00–17:00）· 1 Feb 可改 Dealey Plaza／市中心散步，或僅作休整後晚間赴機場",
-          must: true,
-          map: mapSearch(PLACES.dma),
-          route: {
-            label: "旅館 → Arts District",
-            url: mapDir(PLACES.hotelDal, PLACES.dma),
-          },
-        },
-        {
-          time: "建議 21:00 前到機場",
-          title: "前往 DFW 準備返港",
+          time: "早上 Check-out",
+          title: "離開旅館前往 DFW",
           transport: { label: "機場", tone: "yellow" },
-          note: "市區 → DFW 約 30–45 分 · 預留國際線報到與安檢",
+          note: "10:50 起飛 · 建議 07:30–08:00 前到機場 · 市區 → DFW 約 30–45 分（當日無充裕時間參觀 DMA）",
+          must: true,
           map: mapSearch(PLACES.dfw),
           route: {
             label: "旅館 → DFW",
@@ -438,10 +427,10 @@
           },
         },
         {
-          time: "23:30 CST 起飛",
-          title: "飛返香港 · CX891",
+          time: "10:50 CST 起飛",
+          title: "飛返香港 · AA127 → CX381",
           transport: { label: "飛機", tone: "coral" },
-          note: "經濟艙 · 飛行 16h45m · 3 Feb 06:15 HKT 抵達香港",
+          note: "DFW → 上海浦東(PVG) → HKG · 浦東即日轉機不逗留（約 2h+ 接駁）· 總程 21h15m · 2 Feb 22:05 HKT 抵港",
           must: true,
           map: mapSearch(PLACES.dfw),
           route: {
@@ -455,7 +444,7 @@
 
   const TODOS = [
     { id: "visa", text: "確認美國簽證／ESTA 與護照效期" },
-    { id: "flight-intl", text: "確認 CX876／CX891 訂位與報到時間" },
+    { id: "flight-intl", text: "確認 CX876／AA127→CX381 訂位與報到時間" },
     { id: "flight-dom", text: "確認 AA3278／AA2776 訂位與座位" },
     { id: "hotels", text: "確認三間旅館訂房（Fort Worth／Knoxville／Dallas）" },
     { id: "conference", text: "下載 SEC/AAS 正式議程，確認發表時段" },

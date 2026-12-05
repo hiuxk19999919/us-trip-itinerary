@@ -342,6 +342,19 @@ button {
   text-align: center;
 }
 
+.flight-route-connect {
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  gap: 4px;
+}
+
+.flight-route-connect .code {
+  font-size: 1.1rem;
+}
+
+.flight-route-connect .arrow {
+  margin-top: 14px;
+}
+
 .flight-route .code {
   margin: 0;
   font-size: 1.35rem;
