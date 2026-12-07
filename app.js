@@ -740,6 +740,17 @@
     updateTodoProgress();
   }
 
+  function firebaseErrorText(err) {
+    const code = err && err.code ? String(err.code) : "";
+    if (code.includes("permission-denied")) {
+      return "權限被拒：請檢查 Firestore Rules 是否已 Publish";
+    }
+    if (code.includes("unavailable") || code.includes("failed-precondition")) {
+      return "Firestore 暫時不可用，請稍後刷新";
+    }
+    return `雲端連線失敗（${code || "unknown"}），暫時只存本機`;
+  }
+
   function persistTodoState() {
     if (!todoDocRef) return;
     setSyncStatus("同步中…");
@@ -754,7 +765,7 @@
       .then(() => setSyncStatus("已雲端同步（大家可見）"))
       .catch((err) => {
         console.error(err);
-        setSyncStatus("雲端同步失敗，已暫存本機");
+        setSyncStatus(firebaseErrorText(err));
       });
   }
 
@@ -773,7 +784,9 @@
     }
 
     try {
-      firebase.initializeApp(window.FIREBASE_CONFIG);
+      if (!firebase.apps.length) {
+        firebase.initializeApp(window.FIREBASE_CONFIG);
+      }
       const db = firebase.firestore();
       todoDocRef = db.doc(FIRESTORE_DOC);
       setSyncStatus("連接 Firebase 中…");
@@ -786,10 +799,15 @@
             todoState = normalizeTodoState(data.checks || {});
           } else {
             todoState = normalizeTodoState({});
-            todoDocRef.set({
-              checks: todoState,
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-            });
+            todoDocRef
+              .set({
+                checks: todoState,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+              })
+              .catch((err) => {
+                console.error(err);
+                setSyncStatus(firebaseErrorText(err));
+              });
           }
           saveLocalTodoState(todoState);
           renderTodos();
@@ -799,12 +817,12 @@
         (err) => {
           applyingRemote = false;
           console.error(err);
-          setSyncStatus("雲端連線失敗，暫時只存本機");
+          setSyncStatus(firebaseErrorText(err));
         }
       );
     } catch (err) {
       console.error(err);
-      setSyncStatus("Firebase 設定錯誤，暫時只存本機");
+      setSyncStatus(firebaseErrorText(err));
     }
   }
 
