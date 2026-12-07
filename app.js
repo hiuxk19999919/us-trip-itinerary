@@ -201,15 +201,14 @@
         {
           time: "16:30 HKT 起飛",
           title: "香港起飛 · CX876",
-          transport: { label: "飛機", tone: "coral" },
+          region: "Hong Kong",
           note: "經濟艙 · 飛行 14h20m · 建議 14:00 前報到",
-          must: true,
           map: mapSearch(PLACES.hkg),
         },
         {
           time: "16:50 CST 抵達",
           title: "抵達 DFW 機場",
-          transport: { label: "機場", tone: "water" },
+          region: "Dallas",
           note: "入境、領行李；約需 1–2 小時",
           map: mapSearch(PLACES.dfw),
           route: {
@@ -220,9 +219,8 @@
         {
           time: "晚上約 19:00–20:30",
           title: "旅館 Check-in",
-          transport: { label: "住宿", tone: "yellow" },
+          region: "Fort Worth",
           note: "Hampton Inn & Suites Fort Worth Downtown · DFW 車程約 35–50 分",
-          must: true,
           map: mapSearch(PLACES.hotelFw),
           route: {
             label: "DFW → 旅館",
@@ -242,9 +240,8 @@
         {
           time: "建議 11:30 或 16:00",
           title: "Fort Worth Stockyards · 趕牛秀",
-          transport: { label: "步行／叫車", tone: "green" },
+          region: "Fort Worth",
           note: "Herd Cattle Drive 每日 11:30／16:00（免費，視天氣）· Livestock Exchange 前觀看 · 旅館約 10–15 分",
-          must: true,
           map: mapSearch(PLACES.stockyards),
           route: {
             label: "旅館 → Stockyards",
@@ -254,7 +251,7 @@
         {
           time: "約 13:00–17:00（四開館）",
           title: "Kimbell Art Museum",
-          transport: { label: "參觀", tone: "water" },
+          region: "Fort Worth",
           note: "當日 10:00–17:00 開放 · 常設展免費 · 特別展另收費 · 建議看完 11:30 趕牛秀後前往",
           map: mapSearch(PLACES.kimbell),
           route: {
@@ -265,7 +262,7 @@
         {
           time: "晚上",
           title: "返回旅館休息",
-          transport: { label: "住宿", tone: "yellow" },
+          region: "Fort Worth",
           note: "明日轉飛 Knoxville，提早整理行李",
           map: mapSearch(PLACES.hotelFw),
           route: {
@@ -286,9 +283,8 @@
         {
           time: "10:49 CST 起飛",
           title: "AA3278 · DFW → TYS",
-          transport: { label: "飛機", tone: "coral" },
+          region: "Dallas",
           note: "美國航空直航 · 飛行 2h06m · 建議 08:30–09:00 前離開旅館",
-          must: true,
           map: mapSearch(PLACES.dfw),
           route: {
             label: "旅館 → DFW",
@@ -298,9 +294,8 @@
         {
           time: "13:55 EST 抵達",
           title: "旅館 Check-in",
-          transport: { label: "住宿", tone: "yellow" },
+          region: "Knoxville",
           note: "Cumberland House Knoxville · TYS 車程約 20–30 分",
-          must: true,
           map: mapSearch(PLACES.hotelKn),
           route: {
             label: "TYS → 旅館",
@@ -310,7 +305,7 @@
         {
           time: "傍晚",
           title: "SEC/AAS 會場周邊熟悉",
-          transport: { label: "步行", tone: "green" },
+          region: "Knoxville",
           note: "University of Tennessee, Knoxville · 旅館步行約 10–15 分",
           map: mapSearch(PLACES.utk),
           route: {
@@ -331,9 +326,8 @@
         {
           time: "全天（依議程）",
           title: "出席 SEC/AAS 2027",
-          transport: { label: "會議", tone: "water" },
+          region: "Knoxville",
           note: "University of Tennessee, Knoxville",
-          must: true,
           map: mapSearch(PLACES.utk),
           route: {
             label: "旅館 → 會場",
@@ -343,15 +337,14 @@
         {
           time: "發表時段（待議程）",
           title: "發表研究論文",
-          transport: { label: "發表", tone: "coral" },
+          region: "Knoxville",
           note: "參與學術討論與交流 · 時段以正式議程為準",
-          must: true,
           map: mapSearch(PLACES.utk),
         },
         {
           time: "晚上",
           title: "返回旅館",
-          transport: { label: "住宿", tone: "yellow" },
+          region: "Knoxville",
           note: "整理簡報與隔日行程",
           map: mapSearch(PLACES.hotelKn),
           route: {
@@ -372,7 +365,7 @@
         {
           time: "13:00–16:00（日開館）",
           title: "East Tennessee History Center",
-          transport: { label: "參觀", tone: "green" },
+          region: "Knoxville",
           note: "週日 13:00–17:00 · 建議下午參觀後約 16:30 出發去 TYS · 2026/6–2027/2 期間或可免費入場",
           map: mapSearch(PLACES.eastTn),
           route: {
@@ -383,9 +376,8 @@
         {
           time: "19:05 EST 起飛",
           title: "AA2776 · TYS → DFW",
-          transport: { label: "飛機", tone: "coral" },
+          region: "Knoxville",
           note: "美國航空直航 · 飛行 2h45m · 建議 16:30–17:00 前離開旅館",
-          must: true,
           map: mapSearch(PLACES.tys),
           route: {
             label: "旅館 → TYS",
@@ -395,9 +387,8 @@
         {
           time: "20:50 CST 抵達",
           title: "旅館 Check-in",
-          transport: { label: "住宿", tone: "yellow" },
+          region: "Dallas",
           note: "Homewood Suites Dallas Downtown · DFW 車程約 30–45 分",
-          must: true,
           map: mapSearch(PLACES.hotelDal),
           route: {
             label: "DFW → 旅館",
@@ -417,9 +408,8 @@
         {
           time: "早上 Check-out",
           title: "離開旅館前往 DFW",
-          transport: { label: "機場", tone: "yellow" },
+          region: "Dallas",
           note: "10:50 起飛 · 建議 07:30–08:00 前到機場 · 市區 → DFW 約 30–45 分（當日無充裕時間參觀 DMA）",
-          must: true,
           map: mapSearch(PLACES.dfw),
           route: {
             label: "旅館 → DFW",
@@ -429,9 +419,8 @@
         {
           time: "10:50 CST 起飛",
           title: "飛返香港 · AA127 → CX381",
-          transport: { label: "飛機", tone: "coral" },
+          region: "Dallas",
           note: "DFW → 上海浦東(PVG) → HKG · 浦東即日轉機不逗留（約 2h+ 接駁）· 總程 21h15m · 2 Feb 22:05 HKT 抵港",
-          must: true,
           map: mapSearch(PLACES.dfw),
           route: {
             label: "DFW → HKG（機場資訊）",
@@ -454,6 +443,7 @@
   ];
 
   const STORAGE_KEY = "us-trip-2027-todos";
+  const FIRESTORE_DOC = "trips/us-trip-2027";
 
   const toggle = document.querySelector(".nav-toggle");
   const menu = document.querySelector(".nav-menu");
@@ -478,10 +468,9 @@
   const panel = document.getElementById("timeline-panel");
   let activeId = DAYS[0].id;
 
-  function transportChip(transport) {
-    if (!transport) return "";
-    const tone = transport.tone || "yellow";
-    return `<span class="chip chip-${tone}">${escapeHtml(transport.label)}</span>`;
+  function regionChip(region) {
+    if (!region) return "";
+    return `<span class="chip">${escapeHtml(region)}</span>`;
   }
 
   function escapeHtml(str) {
@@ -559,8 +548,7 @@
             <p class="timeline-time">${escapeHtml(item.time)}</p>
             <div class="timeline-body">
               <h4>${escapeHtml(item.title)}</h4>
-              ${transportChip(item.transport)}
-              ${item.must ? '<span class="chip chip-must">必去</span>' : ""}
+              ${regionChip(item.region)}
               ${item.note ? `<p class="timeline-note">${escapeHtml(item.note)}</p>` : ""}
               ${mapLinks(item)}
             </div>
@@ -681,8 +669,17 @@
   const doneEl = document.getElementById("todo-done");
   const totalEl = document.getElementById("todo-total");
   const barEl = document.getElementById("todo-bar-fill");
+  const syncEl = document.getElementById("todo-sync-status");
 
-  function loadTodoState() {
+  let todoState = {};
+  let todoDocRef = null;
+  let applyingRemote = false;
+
+  function setSyncStatus(text) {
+    if (syncEl) syncEl.textContent = text;
+  }
+
+  function loadLocalTodoState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       return raw ? JSON.parse(raw) : {};
@@ -691,7 +688,7 @@
     }
   }
 
-  function saveTodoState(state) {
+  function saveLocalTodoState(state) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
@@ -699,7 +696,13 @@
     }
   }
 
-  let todoState = loadTodoState();
+  function normalizeTodoState(raw) {
+    const next = {};
+    TODOS.forEach((todo) => {
+      next[todo.id] = Boolean(raw && raw[todo.id]);
+    });
+    return next;
+  }
 
   function updateTodoProgress() {
     const total = TODOS.length;
@@ -726,15 +729,84 @@
     listEl.querySelectorAll('input[type="checkbox"]').forEach((input) => {
       input.addEventListener("change", () => {
         const id = input.dataset.todo;
-        if (!id) return;
+        if (!id || applyingRemote) return;
         todoState[id] = input.checked;
-        saveTodoState(todoState);
         updateTodoProgress();
+        saveLocalTodoState(todoState);
+        persistTodoState();
       });
     });
 
     updateTodoProgress();
   }
 
-  renderTodos();
+  function persistTodoState() {
+    if (!todoDocRef) return;
+    setSyncStatus("同步中…");
+    todoDocRef
+      .set(
+        {
+          checks: todoState,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      )
+      .then(() => setSyncStatus("已雲端同步（大家可見）"))
+      .catch((err) => {
+        console.error(err);
+        setSyncStatus("雲端同步失敗，已暫存本機");
+      });
+  }
+
+  function initTodos() {
+    todoState = normalizeTodoState(loadLocalTodoState());
+    renderTodos();
+
+    if (!window.isFirebaseConfigured || !window.isFirebaseConfigured()) {
+      setSyncStatus("未接 Firebase，暫時只存本機（見 FIREBASE_SETUP.md）");
+      return;
+    }
+
+    if (typeof firebase === "undefined") {
+      setSyncStatus("Firebase SDK 載入失敗，暫時只存本機");
+      return;
+    }
+
+    try {
+      firebase.initializeApp(window.FIREBASE_CONFIG);
+      const db = firebase.firestore();
+      todoDocRef = db.doc(FIRESTORE_DOC);
+      setSyncStatus("連接 Firebase 中…");
+
+      todoDocRef.onSnapshot(
+        (snap) => {
+          applyingRemote = true;
+          if (snap.exists) {
+            const data = snap.data() || {};
+            todoState = normalizeTodoState(data.checks || {});
+          } else {
+            todoState = normalizeTodoState({});
+            todoDocRef.set({
+              checks: todoState,
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            });
+          }
+          saveLocalTodoState(todoState);
+          renderTodos();
+          setSyncStatus("已雲端同步（大家可見）");
+          applyingRemote = false;
+        },
+        (err) => {
+          applyingRemote = false;
+          console.error(err);
+          setSyncStatus("雲端連線失敗，暫時只存本機");
+        }
+      );
+    } catch (err) {
+      console.error(err);
+      setSyncStatus("Firebase 設定錯誤，暫時只存本機");
+    }
+  }
+
+  initTodos();
 })();

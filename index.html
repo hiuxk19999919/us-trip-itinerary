@@ -64,7 +64,7 @@
       <div class="cards">
         <article class="frame flight-card">
           <div class="flight-top">
-            <span class="chip chip-coral">出發</span>
+            <span class="chip">出發</span>
             <span class="flight-date">27 Jan</span>
           </div>
           <p class="flight-no">國泰航空 <strong>CX876</strong> · 經濟艙</p>
@@ -93,7 +93,7 @@
 
         <article class="frame flight-card">
           <div class="flight-top">
-            <span class="chip chip-water">國內線</span>
+            <span class="chip">國內線</span>
             <span class="flight-date">29 Jan · 五</span>
           </div>
           <p class="flight-no">美國航空 <strong>AA3278</strong> · 直航</p>
@@ -122,7 +122,7 @@
 
         <article class="frame flight-card">
           <div class="flight-top">
-            <span class="chip chip-green">國內線</span>
+            <span class="chip">國內線</span>
             <span class="flight-date">31 Jan · 日</span>
           </div>
           <p class="flight-no">美國航空 <strong>AA2776</strong> · 直航</p>
@@ -151,7 +151,7 @@
 
         <article class="frame flight-card">
           <div class="flight-top">
-            <span class="chip chip-yellow">回程</span>
+            <span class="chip">回程</span>
             <span class="flight-date">1 Feb</span>
           </div>
           <p class="flight-no"><strong>AA127 → CX381</strong> · 經濟艙 · 標準賞 · 即日轉機</p>
@@ -205,7 +205,7 @@
     <section class="section" id="todos" aria-labelledby="todos-title">
       <div class="section-intro">
         <h2 id="todos-title">出發前待辦</h2>
-        <p>可打勾，進度會存在本機</p>
+        <p>可打勾 · <span id="todo-sync-status">同步狀態載入中…</span></p>
       </div>
       <div class="frame todo-frame">
         <div class="todo-progress" aria-hidden="true">
@@ -313,6 +313,9 @@
     <a href="#top">回到頂端</a>
   </footer>
 
+  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
