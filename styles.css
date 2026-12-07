@@ -92,7 +92,15 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
 }
 
 .nav-brand {
@@ -103,6 +111,27 @@ button {
   border: var(--line) solid var(--ink);
   border-radius: 999px;
   background: var(--yellow);
+  flex-shrink: 0;
+}
+
+.edit-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.edit-actions .btn[hidden],
+.btn-nav[hidden] {
+  display: none !important;
+}
+
+.btn-nav {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  white-space: nowrap;
 }
 
 .nav-toggle {
@@ -114,6 +143,8 @@ button {
   display: grid;
   place-content: center;
   gap: 5px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .nav-toggle span {
@@ -163,6 +194,10 @@ button {
     display: none;
   }
 
+  .nav-left {
+    flex: 0 1 auto;
+  }
+
   .nav-menu {
     position: static;
     display: flex;
@@ -172,6 +207,7 @@ button {
     padding: 0;
     border: 0;
     background: transparent;
+    margin-left: auto;
   }
 
   .nav-menu a {
@@ -1185,42 +1221,27 @@ body:not(.edit-mode) .todo-add-row {
 }
 
 /* —— Edit mode —— */
-.edit-toolbar {
-  position: sticky;
-  bottom: 0;
-  z-index: 40;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
+.edit-hint {
+  display: none;
+  margin: 0;
   max-width: 920px;
-  margin: 0 auto;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: color-mix(in srgb, var(--paper) 92%, var(--yellow));
-  border-top: var(--line) solid var(--ink);
-  box-shadow: 0 -6px 18px color-mix(in srgb, var(--ink) 8%, transparent);
+  margin-inline: auto;
+  padding: 8px 16px 10px;
+  font-size: 0.88rem;
+  border-top: 2px solid color-mix(in srgb, var(--ink) 25%, transparent);
 }
 
-.edit-toolbar.is-open {
+.edit-hint:not(:empty) {
+  display: block;
+}
+
+body.edit-toolbar-open .site-header,
+body.edit-mode .site-header {
   background: color-mix(in srgb, var(--paper) 88%, var(--coral));
 }
 
-.edit-hint {
-  margin: 0;
-  flex: 1 1 180px;
-  font-size: 0.9rem;
-  min-height: 1.2em;
-}
-
-.edit-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.edit-toolbar [hidden] {
-  display: none !important;
+body.is-dirty .edit-hint {
+  font-weight: 700;
 }
 
 body.edit-mode .is-editable {
@@ -1234,10 +1255,6 @@ body.edit-mode .is-editable:focus {
   outline-style: solid;
   outline-color: var(--ink);
   background: color-mix(in srgb, var(--yellow) 55%, transparent);
-}
-
-body.is-dirty .edit-hint {
-  font-weight: 700;
 }
 
 body.edit-mode .hero-cta {

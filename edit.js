@@ -7,11 +7,18 @@
     return;
   }
 
-  const toolbar = document.getElementById("edit-toolbar");
   const btnEdit = document.getElementById("btn-edit");
   const btnSave = document.getElementById("btn-save");
   const btnCancel = document.getElementById("btn-cancel");
   const editHint = document.getElementById("edit-hint");
+
+  function setBtnVisible(btn, visible) {
+    if (!btn) return;
+    btn.hidden = !visible;
+    btn.setAttribute("aria-hidden", visible ? "false" : "true");
+    if (!visible) btn.setAttribute("tabindex", "-1");
+    else btn.removeAttribute("tabindex");
+  }
 
   let editing = false;
   let dirty = false;
@@ -62,7 +69,7 @@
 
   function isEditableTarget(el) {
     if (!el || el.nodeType !== 1) return false;
-    if (el.closest("a, button, input, textarea, .place-map, .link-row, .place-actions, .hero-cta, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-tab-hint, .todo-add-row, .todo-remove, .tag-tone-edit, .tag-tone-picker, .nav, .edit-toolbar, #todo-sync-status")) {
+    if (el.closest("a, button, input, textarea, .place-map, .link-row, .place-actions, .hero-cta, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-tab-hint, .todo-add-row, .todo-remove, .tag-tone-edit, .tag-tone-picker, .nav, .edit-actions, #todo-sync-status")) {
       return false;
     }
     if (el.id === "todo-sync-status" || el.querySelector("#todo-sync-status")) {
@@ -331,25 +338,23 @@
     api.refreshTodoList?.();
     enableEditing();
     setDirty(false);
-    if (btnEdit) btnEdit.hidden = true;
-    if (btnSave) btnSave.hidden = false;
-    if (btnCancel) btnCancel.hidden = false;
-    if (toolbar) toolbar.classList.add("is-open");
+    setBtnVisible(btnEdit, false);
+    setBtnVisible(btnSave, true);
+    setBtnVisible(btnCancel, true);
+    document.body.classList.add("edit-toolbar-open");
   }
 
   function exitEditMode() {
     editing = false;
     disableEditing();
     document.body.classList.remove("edit-mode");
+    document.body.classList.remove("edit-toolbar-open");
     api.refreshTodoList?.();
     setDirty(false);
-    if (btnEdit) btnEdit.hidden = false;
-    if (btnSave) {
-      btnSave.hidden = true;
-      btnSave.disabled = true;
-    }
-    if (btnCancel) btnCancel.hidden = true;
-    if (toolbar) toolbar.classList.remove("is-open");
+    setBtnVisible(btnEdit, true);
+    setBtnVisible(btnSave, false);
+    if (btnSave) btnSave.disabled = true;
+    setBtnVisible(btnCancel, false);
   }
 
   async function saveEdits() {
@@ -379,6 +384,11 @@
     applySnapshot(savedSnapshot);
     exitEditMode();
   }
+
+  setBtnVisible(btnEdit, true);
+  setBtnVisible(btnSave, false);
+  setBtnVisible(btnCancel, false);
+  if (btnSave) btnSave.disabled = true;
 
   btnEdit?.addEventListener("click", () => enterEditMode());
   btnSave?.addEventListener("click", () => saveEdits());

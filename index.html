@@ -15,7 +15,14 @@
 
   <header class="site-header" id="top">
     <nav class="nav" aria-label="Primary">
-      <a class="nav-brand" href="#hero">US Trip</a>
+      <div class="nav-left">
+        <a class="nav-brand" href="#hero">US Trip</a>
+        <div class="edit-actions" id="edit-actions">
+          <button type="button" class="btn btn-outline btn-nav" id="btn-edit">Edit</button>
+          <button type="button" class="btn btn-coral btn-nav" id="btn-save" hidden disabled>Save</button>
+          <button type="button" class="btn btn-outline btn-nav" id="btn-cancel" hidden>Cancel</button>
+        </div>
+      </div>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
         <span></span><span></span><span></span>
       </button>
@@ -28,6 +35,7 @@
         <li><a href="#places">Places</a></li>
       </ul>
     </nav>
+    <p class="edit-hint" id="edit-hint" aria-live="polite"></p>
   </header>
 
   <main id="main">
@@ -314,15 +322,6 @@
     <p>SEC/AAS 2027 · University of Tennessee, Knoxville</p>
     <a href="#top">Back to top</a>
   </footer>
-
-  <div class="edit-toolbar" id="edit-toolbar" role="region" aria-label="Editing toolbar">
-    <p class="edit-hint" id="edit-hint" aria-live="polite"></p>
-    <div class="edit-actions">
-      <button type="button" class="btn btn-outline" id="btn-edit">Edit</button>
-      <button type="button" class="btn btn-coral" id="btn-save" hidden disabled>Save</button>
-      <button type="button" class="btn btn-outline" id="btn-cancel" hidden>Cancel</button>
-    </div>
-  </div>
 
   <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore-compat.js"></script>
