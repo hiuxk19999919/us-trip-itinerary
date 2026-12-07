@@ -45,6 +45,7 @@
     "#main .timeline-note",
     "#main .day-header p",
     "#main .todo-text",
+    "#main .todo-tab-label",
     "#main .place-when",
     "#main .place-addr",
     "#main .place-details li",
@@ -70,6 +71,9 @@
 
   function isEditableTarget(el) {
     if (!el || el.nodeType !== 1) return false;
+    if (el.matches(".todo-tab-label") || el.closest(".todo-tab-label")) {
+      return el.matches(".todo-tab-label");
+    }
     if (el.closest("a, button, input, textarea, .place-map, .link-row, .place-actions, .hero-cta, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-tab-hint, .todo-add-row, .todo-remove, .tag-tone-edit, .tag-tone-picker, .nav, .edit-actions, #todo-sync-status")) {
       return false;
     }
@@ -206,13 +210,25 @@
       el.contentEditable = "true";
       el.spellcheck = true;
       el.classList.add("is-editable");
+      if (el.classList.contains("todo-tab-label")) {
+        el.addEventListener("click", stopTodoTabLabelEvent);
+        el.addEventListener("mousedown", stopTodoTabLabelEvent);
+      }
     });
     decorateTagColorControls();
+  }
+
+  function stopTodoTabLabelEvent(e) {
+    e.stopPropagation();
   }
 
   function disableEditing() {
     clearTagColorControls();
     document.querySelectorAll(".is-editable").forEach((el) => {
+      if (el.classList.contains("todo-tab-label")) {
+        el.removeEventListener("click", stopTodoTabLabelEvent);
+        el.removeEventListener("mousedown", stopTodoTabLabelEvent);
+      }
       el.contentEditable = "false";
       el.classList.remove("is-editable");
       el.removeAttribute("contenteditable");
@@ -240,6 +256,7 @@
       days: clone(api.getDays()),
       places: clone(api.getPlaces()),
       todos: clone(api.getTodos()),
+      todoTabs: clone(api.getTodoTabs?.() || []),
       tagTones: clone(api.getTagTones?.() || {}),
       btnTones: clone(api.getBtnTones?.() || {}),
       activeDayId: api.getActiveDayId(),
@@ -269,6 +286,7 @@
     if (Array.isArray(snap.days)) api.setDays(snap.days);
     if (Array.isArray(snap.places)) api.setPlaces(snap.places);
     if (Array.isArray(snap.todos)) api.setTodos(snap.todos);
+    if (Array.isArray(snap.todoTabs) && api.setTodoTabs) api.setTodoTabs(snap.todoTabs);
     if (snap.tagTones && api.setTagTones) api.setTagTones(snap.tagTones);
     if (snap.btnTones && api.setBtnTones) api.setBtnTones(snap.btnTones);
     if (snap.activeDayId) api.setActiveDayId(snap.activeDayId);
@@ -314,6 +332,17 @@
       if (!id || !text) return;
       const todo = api.getTodos().find((t) => t.id === id);
       if (todo) todo.text = text.textContent.trim();
+    });
+
+    document.querySelectorAll("#todo-tabs .todo-tab[data-todo-tab]").forEach((btn) => {
+      const id = btn.dataset.todoTab;
+      const labelEl = btn.querySelector(".todo-tab-label");
+      if (!id || !labelEl) return;
+      const tab = api.getTodoTabs?.().find((t) => t.id === id);
+      if (tab) {
+        const next = labelEl.textContent.trim();
+        if (next) tab.label = next;
+      }
     });
 
     document.querySelectorAll("#places-list .place-card[data-place-index]").forEach((card) => {

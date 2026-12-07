@@ -431,11 +431,30 @@
     },
   ];
 
-  const TODO_TABS = [
+  let TODO_TABS = [
     { id: "prep", label: "Before departure", hint: "Visa, flights, conference, and departure prep" },
     { id: "gip", label: "GIP", hint: "Checked-bag packing list (cool Texas / Tennessee late January)" },
     { id: "hand", label: "Hand carry", hint: "Carry-on: documents, electronics, emergency spare set" },
   ];
+
+  function applyTodoTabs(next) {
+    if (!Array.isArray(next) || !next.length) return;
+    const byId = Object.fromEntries(
+      next.filter((tab) => tab && tab.id).map((tab) => [tab.id, tab])
+    );
+    TODO_TABS = TODO_TABS.map((tab) => {
+      const incoming = byId[tab.id];
+      if (!incoming) return tab;
+      return {
+        ...tab,
+        label: String(incoming.label || tab.label).trim() || tab.label,
+        hint:
+          incoming.hint != null
+            ? String(incoming.hint).trim() || tab.hint
+            : tab.hint,
+      };
+    });
+  }
 
   let activeTodoTab = "prep";
 
@@ -975,7 +994,10 @@
     }).join("");
 
     tabsEl.querySelectorAll(".todo-tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        if (e.target && e.target.closest && e.target.closest(".todo-tab-label.is-editable")) {
+          return;
+        }
         const id = btn.dataset.todoTab;
         if (!id || id === activeTodoTab) return;
         runBeforeRerender();
@@ -1086,6 +1108,7 @@
         {
           checks: todoState,
           items: TODOS,
+          todoTabs: TODO_TABS,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
         },
         { merge: true }
@@ -1125,11 +1148,15 @@
     if (!ref) {
       return Promise.reject(new Error("Firebase unavailable"));
     }
+    if (snapshot && Array.isArray(snapshot.todoTabs)) {
+      applyTodoTabs(snapshot.todoTabs);
+    }
     return ref.set(
       {
         page: snapshot,
         items: TODOS,
         checks: todoState,
+        todoTabs: TODO_TABS,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       },
       { merge: true }
@@ -1181,13 +1208,18 @@
           applyingRemote = true;
           if (snap.exists) {
             const data = snap.data() || {};
+            if (Array.isArray(data.todoTabs) && data.todoTabs.length) {
+              applyTodoTabs(data.todoTabs);
+            }
             if (Array.isArray(data.items) && data.items.length) {
               applyTodoItems(data.items, data.checks || {});
             } else {
               todoState = normalizeTodoState(data.checks || {});
-              todoDocRef.set({ items: TODOS }, { merge: true }).catch((err) => {
-                console.error(err);
-              });
+              todoDocRef
+                .set({ items: TODOS, todoTabs: TODO_TABS }, { merge: true })
+                .catch((err) => {
+                  console.error(err);
+                });
             }
           } else {
             todoState = normalizeTodoState({});
@@ -1195,6 +1227,7 @@
               .set({
                 checks: todoState,
                 items: TODOS,
+                todoTabs: TODO_TABS,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
               })
               .catch((err) => {
@@ -1266,6 +1299,10 @@
     getActiveDayId: () => activeId,
     setActiveDayId: (id) => {
       activeId = id;
+    },
+    getTodoTabs: () => TODO_TABS,
+    setTodoTabs: (next) => {
+      applyTodoTabs(next);
     },
     getActiveTodoTab: () => activeTodoTab,
     setActiveTodoTab: (id) => {
