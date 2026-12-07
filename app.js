@@ -491,10 +491,22 @@
     afterRerenderHooks.forEach((fn) => fn());
   }
 
-  const STORAGE_KEY = "us-trip-2027-todos";
-  const ITEMS_STORAGE_KEY = "us-trip-2027-todo-items-en";
-  const PAGE_STORAGE_KEY = "us-trip-2027-page-en";
   const FIRESTORE_DOC = "trips/us-trip-2027";
+  const LEGACY_LOCAL_KEYS = [
+    "us-trip-2027-todos",
+    "us-trip-2027-todo-items",
+    "us-trip-2027-todo-items-en",
+    "us-trip-2027-page",
+    "us-trip-2027-page-en",
+  ];
+
+  function clearLegacyLocalStorage() {
+    try {
+      LEGACY_LOCAL_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      /* ignore */
+    }
+  }
 
   const toggle = document.querySelector(".nav-toggle");
   const menu = document.querySelector(".nav-menu");
@@ -859,41 +871,6 @@
     if (syncEl) syncEl.textContent = text;
   }
 
-  function loadLocalTodoState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
-  }
-
-  function saveLocalTodoState(state) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
-  }
-
-  function loadLocalTodoItems() {
-    try {
-      const raw = localStorage.getItem(ITEMS_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      return Array.isArray(parsed) ? parsed : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function saveLocalTodoItems(items) {
-    try {
-      localStorage.setItem(ITEMS_STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      /* ignore */
-    }
-  }
-
   function normalizeTodoItems(items) {
     if (!Array.isArray(items)) return null;
     const cleaned = items
@@ -910,8 +887,6 @@
     const normalized = normalizeTodoItems(items);
     if (normalized) TODOS = normalized;
     todoState = normalizeTodoState(checks != null ? checks : todoState);
-    saveLocalTodoItems(TODOS);
-    saveLocalTodoState(todoState);
   }
 
   function newTodoId() {
@@ -936,8 +911,6 @@
 
   function commitTodoListChange() {
     todoState = normalizeTodoState(todoState);
-    saveLocalTodoState(todoState);
-    saveLocalTodoItems(TODOS);
     if (isEditMode()) {
       runBeforeRerender();
       renderTodoTabs();
@@ -1054,7 +1027,6 @@
         todoState[id] = input.checked;
         updateTodoProgress();
         renderTodoTabs();
-        saveLocalTodoState(todoState);
         persistTodoState();
       });
     });
@@ -1099,15 +1071,17 @@
     if (code.includes("unavailable") || code.includes("failed-precondition")) {
       return "Firestore is temporarily unavailable — refresh in a moment";
     }
-    return `Cloud sync failed (${code || "unknown"}); saving locally only for now`;
+    return `Cloud sync failed (${code || "unknown"})`;
   }
 
   function persistTodoState() {
-    saveLocalTodoItems(TODOS);
-    saveLocalTodoState(todoState);
-    if (!todoDocRef) return;
+    const ref = ensureFirebaseDoc();
+    if (!ref) {
+      setSyncStatus("Firebase unavailable — changes not saved");
+      return;
+    }
     setSyncStatus("Syncing…");
-    todoDocRef
+    ref
       .set(
         {
           checks: todoState,
@@ -1116,7 +1090,7 @@
         },
         { merge: true }
       )
-      .then(() => setSyncStatus("Synced to cloud (visible to everyone)"))
+      .then(() => setSyncStatus("Synced to cloud"))
       .catch((err) => {
         console.error(err);
         setSyncStatus(firebaseErrorText(err));
@@ -1140,22 +1114,16 @@
   }
 
   function savePageContent(snapshot) {
-    try {
-      localStorage.setItem(PAGE_STORAGE_KEY, JSON.stringify(snapshot));
-    } catch {
-      /* ignore */
-    }
     if (snapshot && Array.isArray(snapshot.todos)) {
       const normalized = normalizeTodoItems(snapshot.todos);
       if (normalized) {
         TODOS = normalized;
         todoState = normalizeTodoState(todoState);
-        saveLocalTodoItems(TODOS);
       }
     }
     const ref = ensureFirebaseDoc();
     if (!ref) {
-      return Promise.resolve();
+      return Promise.reject(new Error("Firebase unavailable"));
     }
     return ref.set(
       {
@@ -1170,61 +1138,40 @@
 
   function loadPageContent() {
     const ref = ensureFirebaseDoc();
-    if (!ref) {
-      try {
-        const raw = localStorage.getItem(PAGE_STORAGE_KEY);
-        return Promise.resolve(raw ? JSON.parse(raw) : null);
-      } catch {
-        return Promise.resolve(null);
-      }
-    }
+    if (!ref) return Promise.resolve(null);
     return ref
       .get()
       .then((snap) => {
         if (!snap.exists) return null;
         const data = snap.data() || {};
-        if (data.page) {
-          try {
-            localStorage.setItem(PAGE_STORAGE_KEY, JSON.stringify(data.page));
-          } catch {
-            /* ignore */
-          }
-          return data.page;
-        }
-        return null;
+        return data.page || null;
       })
       .catch((err) => {
         console.error(err);
-        try {
-          const raw = localStorage.getItem(PAGE_STORAGE_KEY);
-          return raw ? JSON.parse(raw) : null;
-        } catch {
-          return null;
-        }
+        return null;
       });
   }
 
   function initTodos() {
-    const localItems = loadLocalTodoItems();
-    if (localItems) applyTodoItems(localItems, loadLocalTodoState());
-    else todoState = normalizeTodoState(loadLocalTodoState());
+    clearLegacyLocalStorage();
+    todoState = normalizeTodoState({});
     renderTodoTabs();
     renderTodos();
 
     if (!window.isFirebaseConfigured || !window.isFirebaseConfigured()) {
-      setSyncStatus("Firebase not configured — local storage only (see FIREBASE_SETUP.md)");
+      setSyncStatus("Firebase not configured (see FIREBASE_SETUP.md)");
       return;
     }
 
     if (typeof firebase === "undefined") {
-      setSyncStatus("Firebase SDK failed to load — local storage only");
+      setSyncStatus("Firebase SDK failed to load");
       return;
     }
 
     try {
       ensureFirebaseDoc();
       if (!todoDocRef) {
-        setSyncStatus("Firebase init failed — local storage only");
+        setSyncStatus("Firebase init failed");
         return;
       }
       setSyncStatus("Connecting to Firebase…");
@@ -1238,7 +1185,6 @@
               applyTodoItems(data.items, data.checks || {});
             } else {
               todoState = normalizeTodoState(data.checks || {});
-              saveLocalTodoState(todoState);
               todoDocRef.set({ items: TODOS }, { merge: true }).catch((err) => {
                 console.error(err);
               });
@@ -1260,7 +1206,7 @@
           renderTodoTabs();
           renderTodos();
           runAfterRerender();
-          setSyncStatus("Synced to cloud (visible to everyone)");
+          setSyncStatus("Synced to cloud");
           applyingRemote = false;
         },
         (err) => {
