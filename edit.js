@@ -265,7 +265,8 @@
     if (snap.btnTones && api.setBtnTones) api.setBtnTones(snap.btnTones);
     if (snap.activeDayId) api.setActiveDayId(snap.activeDayId);
     if (snap.activeTodoTab && api.setActiveTodoTab) api.setActiveTodoTab(snap.activeTodoTab);
-    if (snap.placeFilter) api.setPlaceFilter(snap.placeFilter);
+    // Keep Places filter on All after load/restore (don't inherit old snapshot filter)
+    api.setPlaceFilter?.("All");
     api.rerenderAll();
   }
 
@@ -363,7 +364,7 @@
       await api.savePageContent(snapshot);
       savedSnapshot = snapshot;
       exitEditMode();
-      if (editHint) editHint.textContent = "Saved — others will see it after refresh";
+      if (editHint) editHint.textContent = "Saved";
     } catch (err) {
       console.error(err);
       if (editHint) editHint.textContent = "Save failed: " + (err.message || "please retry");

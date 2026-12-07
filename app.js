@@ -739,6 +739,13 @@
   renderTimeline(false);
 
   const PLACE_KINDS = ["All", ...Array.from(new Set(PLACE_CARDS.map((p) => p.kind)))];
+  const PLACE_FILTER_ALIASES = { 全部: "All", 機場: "Airport", 住宿: "Stay", 景點: "Sight", 會議: "Conference" };
+
+  function normalizePlaceFilter(kind) {
+    const mapped = PLACE_FILTER_ALIASES[kind] || kind;
+    return PLACE_KINDS.includes(mapped) ? mapped : "All";
+  }
+
   let placeFilter = "All";
 
   function renderPlaceFilters() {
@@ -761,7 +768,7 @@
         const kind = btn.dataset.kind;
         if (!kind || kind === placeFilter) return;
         runBeforeRerender();
-        placeFilter = kind;
+        placeFilter = normalizePlaceFilter(kind);
         renderPlaceFilters();
         renderPlaces();
         runAfterRerender();
@@ -1320,7 +1327,7 @@
     },
     getPlaceFilter: () => placeFilter,
     setPlaceFilter: (kind) => {
-      placeFilter = kind;
+      placeFilter = normalizePlaceFilter(kind);
     },
     getTagTones: () => deepClone(tagTones),
     setTagTones: (next) => {
