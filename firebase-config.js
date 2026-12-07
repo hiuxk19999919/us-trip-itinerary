@@ -1,4 +1,4 @@
-/* Firebase Web App config — checklist 雲端共用 */
+/* Firebase Web App config — shared checklist / page content */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyBgiAikL-EEn4sud2jwpkfVxwixEdKXURc",
   authDomain: "us-trip-94f15.firebaseapp.com",

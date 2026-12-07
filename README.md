@@ -1,6 +1,6 @@
-# Proposed Travel Itinerary · 美國學術之旅
+# Proposed Travel Itinerary · US Academic Trip
 
-達拉斯／沃斯堡／諾克斯維爾行程網站（2027 Jan 27 – Feb 1）。
+Dallas / Fort Worth / Knoxville itinerary site (27 Jan – 1 Feb 2027).
 
 ## GitHub Pages
 
