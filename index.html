@@ -15,13 +15,11 @@
 
   <header class="site-header" id="top">
     <nav class="nav" aria-label="Primary">
-      <div class="nav-left">
-        <a class="nav-brand" href="#hero">US Trip</a>
-        <div class="edit-actions" id="edit-actions">
-          <button type="button" class="btn btn-outline btn-nav" id="btn-edit">Edit</button>
-          <button type="button" class="btn btn-coral btn-nav" id="btn-save" hidden disabled>Save</button>
-          <button type="button" class="btn btn-outline btn-nav" id="btn-cancel" hidden>Cancel</button>
-        </div>
+      <a class="nav-brand" href="#hero">US Trip</a>
+      <div class="edit-actions" id="edit-actions" role="group" aria-label="Edit controls">
+        <button type="button" class="btn btn-outline btn-nav" id="btn-edit">Edit</button>
+        <button type="button" class="btn btn-coral btn-nav is-hidden" id="btn-save" hidden disabled>Save</button>
+        <button type="button" class="btn btn-outline btn-nav is-hidden" id="btn-cancel" hidden>Cancel</button>
       </div>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
         <span></span><span></span><span></span>

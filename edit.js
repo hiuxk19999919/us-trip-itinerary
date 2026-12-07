@@ -15,6 +15,7 @@
   function setBtnVisible(btn, visible) {
     if (!btn) return;
     btn.hidden = !visible;
+    btn.classList.toggle("is-hidden", !visible);
     btn.setAttribute("aria-hidden", visible ? "false" : "true");
     if (!visible) btn.setAttribute("tabindex", "-1");
     else btn.removeAttribute("tabindex");
