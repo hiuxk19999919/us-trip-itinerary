@@ -1750,14 +1750,42 @@ body.edit-mode .todo-item .todo-main:hover {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+  align-items: baseline;
   gap: 10px;
   font-size: 0.9rem;
   opacity: 0.85;
 }
 
-.site-footer a {
+.footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.site-footer a,
+.footer-backup {
   text-decoration: none;
   border-bottom: 2px solid var(--ink);
+  color: inherit;
+  font: inherit;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.footer-backup {
+  border-bottom-style: dotted;
+  opacity: 0.55;
+}
+
+.footer-backup:hover,
+.footer-backup:focus-visible,
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  opacity: 1;
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

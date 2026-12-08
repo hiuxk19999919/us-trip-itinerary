@@ -1810,6 +1810,7 @@
       PLACE_CARDS = deepClone(next);
     },
     getTodos: () => TODOS,
+    getChecks: () => deepClone(todoState),
     setTodos: (next) => {
       if (!Array.isArray(next) || !next.length) return;
       const hasLists = next.some((item) => item.list);

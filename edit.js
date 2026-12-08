@@ -753,6 +753,48 @@
     }
   });
 
+  function downloadBackupRecord() {
+    if (editing) harvestDynamicEdits();
+    const snapshot = takeSnapshot();
+    const record = {
+      exportedAt: new Date().toISOString(),
+      app: "us-trip-itinerary",
+      version: 1,
+      page: snapshot,
+      checks: api.getChecks?.() || {},
+    };
+    const stamp = record.exportedAt.slice(0, 10);
+    const blob = new Blob([JSON.stringify(record, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `us-trip-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    if (editHint) {
+      editHint.textContent = editing
+        ? dirty
+          ? "Changes syncing to cloud…"
+          : "Backup downloaded"
+        : "Backup downloaded";
+      if (!editing) {
+        window.setTimeout(() => {
+          if (editHint && editHint.textContent === "Backup downloaded") {
+            editHint.textContent = "";
+          }
+        }, 2500);
+      }
+    }
+  }
+
+  document
+    .getElementById("btn-export-backup")
+    ?.addEventListener("click", () => downloadBackupRecord());
+
   // Load shared page content from Firebase (source of truth for edited text).
   // Checklist items/tabs prefer live fields from onSnapshot; page still restores HTML copy.
   api.loadPageContent().then((snap) => {
