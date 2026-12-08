@@ -18,18 +18,24 @@
       <a class="nav-brand" href="#hero">US Trip</a>
       <div class="edit-actions" id="edit-actions" role="group" aria-label="Edit controls">
         <button type="button" class="btn btn-outline btn-nav" id="btn-edit">Edit</button>
-        <button type="button" class="btn btn-coral btn-nav is-hidden" id="btn-save" hidden disabled>Save</button>
+        <button type="button" class="btn btn-coral btn-nav is-hidden" id="btn-save" hidden>Done</button>
         <button type="button" class="btn btn-outline btn-nav is-hidden" id="btn-cancel" hidden>Cancel</button>
+        <div class="text-format-tools is-hidden" id="text-format-tools" hidden aria-label="Text formatting">
+          <button type="button" class="btn btn-outline btn-nav btn-bold" id="btn-bold" title="Bold / unbold selected text" aria-label="Bold">B</button>
+          <div class="text-hl-swatches" id="text-hl-swatches" role="group" aria-label="Highlight color"></div>
+        </div>
       </div>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
         <span></span><span></span><span></span>
       </button>
       <ul class="nav-menu" id="nav-menu">
         <li><a href="#hero">Home</a></li>
+        <li><a href="#weather">Weather</a></li>
         <li><a href="#flights">Flights</a></li>
         <li><a href="#days">Itinerary</a></li>
         <li><a href="#todos">Checklist</a></li>
         <li><a href="#stays">Stays</a></li>
+        <li><a href="#conference">Conference</a></li>
         <li><a href="#places">Places</a></li>
       </ul>
     </nav>
@@ -43,23 +49,47 @@
         <h1 id="hero-title">Proposed Travel Itinerary</h1>
         <p class="hero-lead">Dallas / Fort Worth and Knoxville academic trip — present a paper, and see a little along the way.</p>
         <div class="hero-cta">
-          <a class="btn btn-coral" href="#days">View daily itinerary</a>
-          <a class="btn btn-outline" href="#flights">Flight info</a>
+          <a class="btn chip-coral" data-btn-key="ctaDays" href="#days">View daily itinerary</a>
+          <a class="btn chip-none" data-btn-key="ctaFlights" href="#flights">Flight info</a>
         </div>
       </div>
     </section>
 
-    <section class="section" id="purpose" aria-labelledby="purpose-title">
-      <div class="frame">
-        <div class="section-head">
-          <h2 id="purpose-title">Purpose of the trip</h2>
-        </div>
-        <p class="body-text">
-          Travel to the University of Tennessee, Knoxville to attend and present at the
-          <strong>2027 Southeast Conference of the Association for Asian Studies (SEC/AAS)</strong>
-          (29–31 January). Short visits in Dallas and Fort Worth are planned around the conference for museums, historic sites, and cultural stops.
-        </p>
+    <section class="section" id="conference-banner" aria-labelledby="conference-banner-title">
+      <div class="frame conference-banner-frame">
+        <h2 id="conference-banner-title" class="conference-banner-title">66th Southeast Conference of the Association for Asian Studies (SEC/AAS)</h2>
+        <p class="conference-banner-theme body-text">“Asias in the Remaking: Histories, Practices, Imaginaries”</p>
       </div>
+    </section>
+
+    <section class="section" id="weather" aria-labelledby="weather-title">
+      <div class="section-intro weather-intro">
+        <div>
+          <h2 id="weather-title">Weather</h2>
+          <p id="weather-subtitle">Loading live weather…</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-weather-refresh" id="weather-refresh" hidden>Refresh</button>
+      </div>
+
+      <div class="weather-cities" id="weather-cities" aria-label="Live city weather" aria-busy="true">
+        <article class="weather-city weather-city-fw weather-skeleton">
+          <p class="weather-city-label">Fort Worth</p>
+          <p class="weather-city-range"><span class="wx-hi">–</span></p>
+          <p class="weather-city-f">Fetching live…</p>
+        </article>
+        <article class="weather-city weather-city-kn weather-skeleton">
+          <p class="weather-city-label">Knoxville</p>
+          <p class="weather-city-range"><span class="wx-hi">–</span></p>
+          <p class="weather-city-f">Fetching live…</p>
+        </article>
+        <article class="weather-city weather-city-dal weather-skeleton">
+          <p class="weather-city-label">Dallas</p>
+          <p class="weather-city-range"><span class="wx-hi">–</span></p>
+          <p class="weather-city-f">Fetching live…</p>
+        </article>
+      </div>
+
+      <div class="weather-strip" id="weather-strip" role="list" aria-label="Daily weather along the itinerary" aria-busy="true"></div>
     </section>
 
     <section class="section" id="flights" aria-labelledby="flights-title">
@@ -209,16 +239,21 @@
     </section>
 
     <section class="section" id="todos" aria-labelledby="todos-title">
-      <div class="section-intro">
-        <h2 id="todos-title">Checklist &amp; packing</h2>
-        <p>Check items off · <span id="todo-sync-status">Loading sync status…</span></p>
+      <div class="section-intro todo-intro">
+        <div>
+          <h2 id="todos-title">Checklist &amp; packing</h2>
+          <p>Cabin 7kg · Checked bag · Carry-on</p>
+        </div>
+        <p class="todo-sync-line"><span id="todo-sync-status">Loading sync status…</span></p>
       </div>
       <div class="todo-tabs" id="todo-tabs" role="tablist" aria-label="Checklist categories"></div>
       <div class="frame todo-frame">
-        <p class="todo-tab-hint" id="todo-tab-hint"></p>
-        <div class="todo-progress" aria-hidden="true">
-          <div class="todo-bar"><span id="todo-bar-fill"></span></div>
-          <p class="todo-count"><span id="todo-done">0</span> / <span id="todo-total">0</span></p>
+        <div class="todo-frame-head">
+          <p class="todo-tab-hint" id="todo-tab-hint"></p>
+          <div class="todo-progress" aria-hidden="true">
+            <div class="todo-bar"><span id="todo-bar-fill"></span></div>
+            <p class="todo-count"><span id="todo-done">0</span> / <span id="todo-total">0</span></p>
+          </div>
         </div>
         <ul class="todo-list" id="todo-list">
           <!-- filled by JS -->
@@ -291,6 +326,16 @@
             <a class="map-btn map-btn-route chip-none" data-btn-key="route" href="https://www.google.com/maps/dir/?api=1&amp;origin=Dallas%20Fort%20Worth%20International%20Airport&amp;destination=1025%20Elm%20Street%2C%20Dallas%2C%20TX%2075202" target="_blank" rel="noopener">From DFW</a>
           </div>
         </article>
+      </div>
+    </section>
+
+    <section class="section" id="conference" aria-labelledby="conference-title">
+      <div class="section-intro">
+        <h2 id="conference-title">Conference</h2>
+        <p>SEC/AAS · University of Tennessee, Knoxville · 29–31 January 2027</p>
+      </div>
+      <div class="frame">
+        <p class="body-text placeholder-note">Content coming soon.</p>
       </div>
     </section>
 

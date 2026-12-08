@@ -117,10 +117,66 @@ button {
 }
 
 .edit-actions .btn.is-hidden,
-.edit-actions .btn[hidden] {
+.edit-actions .btn[hidden],
+.text-format-tools.is-hidden,
+.text-format-tools[hidden] {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+
+.text-format-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: min(420px, 70vw);
+}
+
+.btn-bold {
+  font-weight: 700;
+  min-width: 34px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.text-hl-swatches {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.text-hl-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.text-hl-swatch:hover,
+.text-hl-swatch:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 1px;
+}
+
+.text-hl-swatch.chip-none {
+  background:
+    linear-gradient(
+      135deg,
+      transparent 46%,
+      var(--ink) 46%,
+      var(--ink) 54%,
+      transparent 54%
+    ),
+    var(--paper);
+}
+
+body:not(.edit-mode) .text-format-tools {
+  display: none !important;
 }
 
 .btn-nav {
@@ -260,12 +316,349 @@ button {
   font-size: 1.02rem;
 }
 
-.body-text strong {
-  background: var(--yellow);
+.body-text strong,
+.is-editable strong,
+strong {
+  font-weight: 700;
+}
+
+mark.text-hl {
+  color: inherit;
+  font-weight: inherit;
+  padding: 0 2px;
+  border-radius: 2px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  padding: 0 2px;
+}
+
+mark.text-hl.chip-none {
+  background: transparent;
+}
+
+/* —— Conference banner —— */
+#conference-banner {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.conference-banner-frame {
+  padding: 20px 22px;
+}
+
+.conference-banner-title {
+  margin: 0 0 8px;
+  font-size: clamp(1.15rem, 3.8vw, 1.45rem);
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
+.conference-banner-theme {
+  margin: 0;
+  font-size: 1.02rem;
+  opacity: 0.88;
+}
+
+/* —— Weather —— */
+.weather-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.btn-weather-refresh {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 0.92rem;
+}
+
+.weather-cities {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 720px) {
+  .weather-cities {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.weather-city {
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  padding: 18px 18px 16px;
+  position: relative;
+  overflow: hidden;
+  animation: weather-rise 0.55s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+  min-height: 168px;
+}
+
+.weather-city:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.weather-city:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+.weather-city-fw {
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--yellow) 55%, transparent), transparent 55%),
+    linear-gradient(160deg, color-mix(in srgb, var(--sand) 70%, var(--paper)), var(--paper));
+}
+
+.weather-city-kn {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--water) 60%, transparent), transparent 55%),
+    linear-gradient(160deg, color-mix(in srgb, var(--sky) 45%, var(--paper)), var(--paper));
+}
+
+.weather-city-dal {
+  background:
+    radial-gradient(120% 90% at 100% 100%, color-mix(in srgb, var(--green) 45%, transparent), transparent 55%),
+    linear-gradient(160deg, color-mix(in srgb, var(--butter) 50%, var(--paper)), var(--paper));
+}
+
+.weather-city-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.weather-live-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--green);
+  font-size: 0.72rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.weather-city-label {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.weather-city-range {
+  margin: 6px 0 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1;
+}
+
+.weather-city-range .wx-hi {
+  font-size: clamp(2.4rem, 8vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.weather-city-range .wx-sep {
+  font-size: 1.4rem;
+  opacity: 0.45;
+}
+
+.weather-city-range .wx-lo {
+  font-size: clamp(1.45rem, 5vw, 1.85rem);
+  opacity: 0.72;
+}
+
+.weather-city-f {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  opacity: 0.7;
+}
+
+.weather-city-cond {
+  margin: 0;
+  font-size: 0.95rem;
+  max-width: 28em;
+}
+
+.weather-city-meta {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  opacity: 0.7;
+}
+
+.weather-city-icon {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  opacity: 0.55;
+  margin: 0;
+  pointer-events: none;
+}
+
+.weather-skeleton {
+  opacity: 0.72;
+}
+
+.weather-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(148px, 1fr);
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 12px;
+  margin: 0 0 14px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.weather-day {
+  scroll-snap-align: start;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 14px 12px 12px;
+  background: var(--paper);
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+  animation: weather-rise 0.5s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+}
+
+.weather-day:nth-child(1) { animation-delay: 0.05s; }
+.weather-day:nth-child(2) { animation-delay: 0.1s; }
+.weather-day:nth-child(3) { animation-delay: 0.15s; }
+.weather-day:nth-child(4) { animation-delay: 0.2s; }
+.weather-day:nth-child(5) { animation-delay: 0.25s; }
+.weather-day:nth-child(6) { animation-delay: 0.3s; }
+
+.weather-day[data-city="fw"] {
+  background: color-mix(in srgb, var(--yellow) 22%, var(--paper));
+}
+
+.weather-day[data-city="kn"] {
+  background: color-mix(in srgb, var(--water) 28%, var(--paper));
+}
+
+.weather-day[data-city="dal"] {
+  background: color-mix(in srgb, var(--sand) 35%, var(--paper));
+}
+
+.weather-day-shift {
+  border-style: dashed;
+}
+
+.weather-day:hover,
+.weather-day:focus-within {
+  transform: translateY(-3px);
+}
+
+.weather-day-date {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.weather-day-date span {
+  font-size: 1.45rem;
+}
+
+.weather-day-dow {
+  margin: 0;
+  font-size: 0.82rem;
+  opacity: 0.65;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.weather-day-city {
+  margin: 6px 0 2px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.3;
+  min-height: 2.4em;
+}
+
+.weather-day-icon {
+  margin: 4px 0 2px;
+  color: var(--ink);
+  line-height: 0;
+}
+
+.weather-day-temps {
+  margin: 4px 0 2px;
+  font-size: 1.05rem;
+}
+
+.weather-day-temps strong {
+  font-size: 1.25rem;
+}
+
+.weather-day-temps span {
+  opacity: 0.65;
+}
+
+.weather-day-cond {
+  margin: 0;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  opacity: 0.82;
+}
+
+.weather-day-badge {
+  margin: 8px 0 0;
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--green);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.weather-day-badge.is-muted {
+  background: var(--fog);
+}
+
+.weather-day.is-pending {
+  opacity: 0.78;
+}
+
+.weather-day .wx-pending {
+  opacity: 0.45;
+}
+
+@keyframes weather-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weather-city,
+  .weather-day {
+    animation: none;
+  }
+
+  .weather-day:hover,
+  .weather-day:focus-within {
+    transform: none;
+  }
 }
 
 /* —— Hero —— */
@@ -501,6 +894,10 @@ button {
   position: relative;
 }
 
+.hero-cta .tag-chip-wrap {
+  flex: 0 0 auto;
+}
+
 .tag-tone-edit {
   width: 28px;
   height: 28px;
@@ -731,13 +1128,28 @@ body:not(.edit-mode) .tag-tone-picker {
 }
 
 /* —— Todos —— */
+.todo-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.todo-sync-line {
+  margin: 0;
+  font-size: 0.88rem;
+  opacity: 0.72;
+}
+
 .todo-tabs {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 4px 2px 12px;
+  padding: 4px 2px 14px;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
+  align-items: center;
 }
 
 .todo-tab {
@@ -746,7 +1158,7 @@ body:not(.edit-mode) .tag-tone-picker {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 11px 14px;
   border: var(--line) solid var(--ink);
   border-radius: var(--radius-sm);
   background: var(--paper);
@@ -754,6 +1166,7 @@ body:not(.edit-mode) .tag-tone-picker {
   color: inherit;
   cursor: pointer;
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+  max-width: min(240px, 78vw);
 }
 
 .todo-tab[aria-selected="true"] {
@@ -763,28 +1176,90 @@ body:not(.edit-mode) .tag-tone-picker {
 
 .todo-tab-label {
   font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
 }
 
 .todo-tab-count {
-  font-size: 0.8rem;
-  opacity: 0.7;
+  font-size: 0.78rem;
+  opacity: 0.75;
+  padding: 2px 7px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 999px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.todo-tab-remove {
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.todo-tab-remove:hover,
+.todo-tab-remove:focus-visible {
+  background: var(--coral);
+  outline: none;
+}
+
+.todo-tab-add {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: var(--line) dashed var(--ink);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--green) 22%, var(--paper));
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+}
+
+.todo-tab-add:hover,
+.todo-tab-add:focus-visible {
+  transform: translateY(-2px);
+  outline: none;
+}
+
+body:not(.edit-mode) .todo-tab-add,
+body:not(.edit-mode) .todo-tab-remove {
+  display: none !important;
 }
 
 .todo-tab-hint {
-  margin: 0 0 12px;
-  font-size: 0.92rem;
-  opacity: 0.8;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  opacity: 0.82;
+  max-width: 40em;
 }
 
 .todo-frame {
   padding: 18px;
 }
 
+.todo-frame-head {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
 .todo-progress {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 14px;
 }
 
 .todo-bar {
@@ -815,7 +1290,7 @@ body:not(.edit-mode) .tag-tone-picker {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .todo-item {
@@ -826,7 +1301,39 @@ body:not(.edit-mode) .tag-tone-picker {
 }
 
 .todo-item.is-editing-item {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.todo-drag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1em;
+  opacity: 0.45;
+  cursor: grab;
+  user-select: none;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.todo-item.is-editing-item .todo-drag {
+  padding: 0 2px;
+}
+
+body.edit-mode .todo-tab.is-draggable,
+body.edit-mode .todo-item.is-draggable {
+  cursor: grab;
+}
+
+.todo-tab.is-dragging,
+.todo-item.is-dragging {
+  opacity: 0.45;
+}
+
+.todo-tab.is-drag-over,
+.todo-item.is-drag-over {
+  outline: 2px dashed var(--ink);
+  outline-offset: 2px;
 }
 
 body:not(.edit-mode) .todo-remove,
@@ -834,7 +1341,8 @@ body:not(.edit-mode) .todo-add-row {
   display: none !important;
 }
 
-.todo-item label {
+.todo-item label,
+.todo-item .todo-main {
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -844,6 +1352,31 @@ body:not(.edit-mode) .todo-add-row {
   background: var(--paper);
   cursor: pointer;
   transition: background 0.2s;
+}
+
+.todo-item .todo-main {
+  cursor: text;
+  min-width: 0;
+}
+
+.todo-item .todo-check-wrap {
+  flex: 0 0 auto;
+  display: inline-flex;
+  margin-top: 2px;
+}
+
+.todo-check.is-checked {
+  background: var(--green);
+}
+
+.todo-check.is-checked::after {
+  opacity: 1;
+  transform: rotate(40deg) scale(1);
+}
+
+body.edit-mode .todo-item .todo-check-wrap {
+  pointer-events: none;
+  opacity: 0.45;
 }
 
 .todo-remove {
@@ -861,6 +1394,20 @@ body:not(.edit-mode) .todo-add-row {
 .todo-remove:focus-visible {
   background: var(--coral);
   outline: none;
+}
+
+.todo-empty {
+  list-style: none;
+  padding: 18px 14px;
+  border: var(--line) dashed var(--ink);
+  border-radius: var(--radius-sm);
+  opacity: 0.7;
+  font-size: 0.95rem;
+}
+
+.placeholder-note {
+  opacity: 0.7;
+  margin: 0;
 }
 
 .todo-add-row {
@@ -957,8 +1504,22 @@ body:not(.edit-mode) .todo-add-row {
   background: color-mix(in srgb, var(--water) 35%, var(--paper));
 }
 
+body:not(.edit-mode) .todo-item .todo-main:hover {
+  background: color-mix(in srgb, var(--water) 35%, var(--paper));
+}
+
+body.edit-mode .todo-item .todo-main:hover {
+  background: color-mix(in srgb, var(--yellow) 28%, var(--paper));
+}
+
 .todo-text {
   font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+.todo-item label,
+.todo-item .todo-main {
+  min-height: 52px;
 }
 
 /* —— Stays —— */
@@ -1254,9 +1815,8 @@ body.edit-mode .is-editable:focus {
   background: color-mix(in srgb, var(--yellow) 55%, transparent);
 }
 
-body.edit-mode .hero-cta {
-  pointer-events: none;
-  opacity: 0.55;
+body.edit-mode .hero-cta .btn {
+  cursor: default;
 }
 
 body.edit-mode .map-btn {

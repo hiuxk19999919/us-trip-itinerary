@@ -10,7 +10,26 @@
   const btnEdit = document.getElementById("btn-edit");
   const btnSave = document.getElementById("btn-save");
   const btnCancel = document.getElementById("btn-cancel");
+  const btnBold = document.getElementById("btn-bold");
+  const textFormatTools = document.getElementById("text-format-tools");
+  const textHlSwatches = document.getElementById("text-hl-swatches");
   const editHint = document.getElementById("edit-hint");
+
+  const HL_TONES = api.getTagToneOptions?.() || [
+    "none",
+    "coral",
+    "yellow",
+    "water",
+    "green",
+    "apricot",
+    "blush",
+    "mint",
+    "sky",
+    "sand",
+    "butter",
+    "fog",
+  ];
+  const HL_CHIP_CLASSES = HL_TONES.map((tone) => `chip-${tone}`);
 
   function setBtnVisible(btn, visible) {
     if (!btn) return;
@@ -24,6 +43,9 @@
   let editing = false;
   let dirty = false;
   let savedSnapshot = null;
+  let dbSaveTimer = null;
+  let dbSaveInFlight = null;
+  let suppressDbSave = false;
 
   const EDITABLE_SELECTOR = [
     "#main h1",
@@ -56,17 +78,203 @@
     ".site-footer > p",
   ].join(",");
 
+  function updateEditChrome() {
+    if (!editing) return;
+    if (btnSave) {
+      btnSave.disabled = false;
+      btnSave.textContent = "Done";
+    }
+    if (editHint) {
+      editHint.textContent = dirty
+        ? "Changes syncing to cloud…"
+        : "Saved to cloud — tap Done to exit";
+    }
+  }
+
   function setDirty(value) {
     dirty = value;
-    if (btnSave) btnSave.disabled = !editing || !dirty;
-    if (editHint) {
-      editHint.textContent = editing
-        ? dirty
-          ? "Unsaved changes — please Save"
-          : "Editing — save when finished"
-        : "";
-    }
     document.body.classList.toggle("is-dirty", dirty);
+    updateEditChrome();
+    if (editing && dirty && !suppressDbSave) scheduleDbSave();
+  }
+
+  function scheduleDbSave() {
+    if (!editing || suppressDbSave) return;
+    if (dbSaveTimer) window.clearTimeout(dbSaveTimer);
+    dbSaveTimer = window.setTimeout(() => {
+      dbSaveTimer = null;
+      void flushDbSave();
+    }, 700);
+  }
+
+  async function flushDbSave() {
+    if (!editing || suppressDbSave) return;
+    if (dbSaveTimer) {
+      window.clearTimeout(dbSaveTimer);
+      dbSaveTimer = null;
+    }
+    harvestDynamicEdits();
+    const snapshot = takeSnapshot();
+    if (editHint && dirty) editHint.textContent = "Saving to cloud…";
+    const pending = api
+      .savePageContent(snapshot)
+      .then(() => {
+        if (!editing) return;
+        savedSnapshot = snapshot;
+        dirty = false;
+        document.body.classList.remove("is-dirty");
+        updateEditChrome();
+      })
+      .catch((err) => {
+        console.error(err);
+        if (editing && editHint) {
+          editHint.textContent = "Cloud save failed — tap Done to retry";
+        }
+        dirty = true;
+        document.body.classList.add("is-dirty");
+        updateEditChrome();
+        if (!suppressDbSave) scheduleDbSave();
+      });
+    dbSaveInFlight = pending;
+    await pending;
+    if (dbSaveInFlight === pending) dbSaveInFlight = null;
+  }
+
+  function getEditableSelectionContext() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+    const range = sel.getRangeAt(0);
+    const startEl =
+      range.startContainer.nodeType === 1
+        ? range.startContainer
+        : range.startContainer.parentElement;
+    const endEl =
+      range.endContainer.nodeType === 1
+        ? range.endContainer
+        : range.endContainer.parentElement;
+    if (!startEl || !endEl) return null;
+    const editable = startEl.closest(".is-editable");
+    if (!editable || !editable.contains(range.endContainer)) return null;
+    if (!endEl.closest(".is-editable")) return null;
+    return { sel, range, editable };
+  }
+
+  function unwrapElement(el) {
+    if (!el || !el.parentNode) return;
+    const parent = el.parentNode;
+    while (el.firstChild) parent.insertBefore(el.firstChild, el);
+    parent.removeChild(el);
+    parent.normalize();
+  }
+
+  function closestMark(range, editable) {
+    const nodes = [range.startContainer, range.endContainer, range.commonAncestorContainer];
+    for (const node of nodes) {
+      const el = node.nodeType === 1 ? node : node.parentElement;
+      const mark = el?.closest?.("mark.text-hl");
+      if (mark && editable.contains(mark)) return mark;
+    }
+    return null;
+  }
+
+  function closestStrong(range, editable) {
+    const nodes = [range.startContainer, range.endContainer, range.commonAncestorContainer];
+    for (const node of nodes) {
+      const el = node.nodeType === 1 ? node : node.parentElement;
+      const strong = el?.closest?.("strong");
+      if (strong && editable.contains(strong)) return strong;
+    }
+    return null;
+  }
+
+  function wrapRangeWith(range, tagName, className) {
+    const el = document.createElement(tagName);
+    if (className) el.className = className;
+    try {
+      range.surroundContents(el);
+    } catch (_) {
+      const frag = range.extractContents();
+      el.appendChild(frag);
+      range.insertNode(el);
+    }
+    return el;
+  }
+
+  function applyHighlightTone(tone) {
+    if (!editing) return;
+    const ctx = getEditableSelectionContext();
+    if (!ctx) {
+      if (editHint) editHint.textContent = "Select text first to highlight";
+      return;
+    }
+    const { range, editable } = ctx;
+    const existing = closestMark(range, editable);
+
+    if (tone === "none") {
+      if (existing) {
+        unwrapElement(existing);
+        setDirty(true);
+      }
+      return;
+    }
+
+    if (!HL_TONES.includes(tone) || tone === "none") return;
+
+    if (existing) {
+      HL_CHIP_CLASSES.forEach((cls) => existing.classList.remove(cls));
+      existing.classList.add("text-hl", `chip-${tone}`);
+      setDirty(true);
+      return;
+    }
+
+    wrapRangeWith(range, "mark", `text-hl chip-${tone}`);
+    setDirty(true);
+  }
+
+  function toggleBoldSelection() {
+    if (!editing) return;
+    const ctx = getEditableSelectionContext();
+    if (!ctx) {
+      if (editHint) editHint.textContent = "Select text first to bold";
+      return;
+    }
+    const { range, editable } = ctx;
+    const existing = closestStrong(range, editable);
+    if (existing) {
+      unwrapElement(existing);
+    } else {
+      wrapRangeWith(range, "strong", "");
+    }
+    setDirty(true);
+  }
+
+  function buildHighlightSwatches() {
+    if (!textHlSwatches) return;
+    const labels = { none: "Clear highlight" };
+    textHlSwatches.innerHTML = HL_TONES.map(
+      (tone) => `
+      <button
+        type="button"
+        class="text-hl-swatch chip-${tone}"
+        data-hl-tone="${tone}"
+        title="${labels[tone] || `Highlight ${tone}`}"
+        aria-label="${labels[tone] || `Highlight ${tone}`}"
+      ></button>`
+    ).join("");
+    textHlSwatches.querySelectorAll("[data-hl-tone]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        applyHighlightTone(btn.dataset.hlTone);
+      });
+    });
+  }
+
+  function setTextFormatVisible(visible) {
+    if (!textFormatTools) return;
+    textFormatTools.hidden = !visible;
+    textFormatTools.classList.toggle("is-hidden", !visible);
+    textFormatTools.setAttribute("aria-hidden", visible ? "false" : "true");
   }
 
   function isEditableTarget(el) {
@@ -74,7 +282,7 @@
     if (el.matches(".todo-tab-label") || el.closest(".todo-tab-label")) {
       return el.matches(".todo-tab-label");
     }
-    if (el.closest("a, button, input, textarea, .place-map, .link-row, .place-actions, .hero-cta, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-tab-hint, .todo-add-row, .todo-remove, .tag-tone-edit, .tag-tone-picker, .nav, .edit-actions, #todo-sync-status")) {
+    if (el.closest("a, button, input, textarea, .place-map, .link-row, .place-actions, .hero-cta, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-tab-hint, .todo-add-row, .todo-remove, .todo-tab-add, .todo-tab-remove, .tag-tone-edit, .tag-tone-picker, .nav, .edit-actions, .text-format-tools, #todo-sync-status, .todo-sync-line, #weather-cities, #weather-strip, #weather-subtitle, #weather-refresh")) {
       return false;
     }
     if (el.id === "todo-sync-status" || el.querySelector("#todo-sync-status")) {
@@ -88,6 +296,8 @@
     call: "Call button",
     map: "Map button",
     route: "Directions button",
+    ctaDays: "Itinerary button",
+    ctaFlights: "Flight info button",
   };
 
   function closeTonePickers() {
@@ -97,7 +307,9 @@
   function clearTagColorControls() {
     closeTonePickers();
     document.querySelectorAll(".tag-chip-wrap").forEach((wrap) => {
-      const target = wrap.querySelector(".chip[data-tag-key], .map-btn");
+      const target = wrap.querySelector(
+        ".chip[data-tag-key], .map-btn, .btn[data-btn-key], a.btn"
+      );
       if (target) wrap.parentNode?.insertBefore(target, wrap);
       wrap.remove();
     });
@@ -192,12 +404,13 @@
 
   function decorateTagColorControls() {
     clearTagColorControls();
+    api.applyBtnTones?.();
     document.querySelectorAll(".chip[data-tag-key]").forEach((chip) => {
       const key = chip.dataset.tagKey;
       if (!key) return;
       attachToneEditButton(chip, key, "tag");
     });
-    document.querySelectorAll(".map-btn").forEach((mapBtn) => {
+    document.querySelectorAll(".map-btn, .btn[data-btn-key]").forEach((mapBtn) => {
       const key = mapBtn.dataset.btnKey;
       if (!key) return;
       attachToneEditButton(mapBtn, key, "btn");
@@ -210,24 +423,24 @@
       el.contentEditable = "true";
       el.spellcheck = true;
       el.classList.add("is-editable");
-      if (el.classList.contains("todo-tab-label")) {
-        el.addEventListener("click", stopTodoTabLabelEvent);
-        el.addEventListener("mousedown", stopTodoTabLabelEvent);
+      if (el.classList.contains("todo-tab-label") || el.classList.contains("todo-text")) {
+        el.addEventListener("click", stopTodoEditEvent);
+        el.addEventListener("mousedown", stopTodoEditEvent);
       }
     });
     decorateTagColorControls();
   }
 
-  function stopTodoTabLabelEvent(e) {
+  function stopTodoEditEvent(e) {
     e.stopPropagation();
   }
 
   function disableEditing() {
     clearTagColorControls();
     document.querySelectorAll(".is-editable").forEach((el) => {
-      if (el.classList.contains("todo-tab-label")) {
-        el.removeEventListener("click", stopTodoTabLabelEvent);
-        el.removeEventListener("mousedown", stopTodoTabLabelEvent);
+      if (el.classList.contains("todo-tab-label") || el.classList.contains("todo-text")) {
+        el.removeEventListener("click", stopTodoEditEvent);
+        el.removeEventListener("mousedown", stopTodoEditEvent);
       }
       el.contentEditable = "false";
       el.classList.remove("is-editable");
@@ -243,7 +456,6 @@
     return {
       staticHtml: {
         hero: document.querySelector("#hero .hero-frame")?.innerHTML || "",
-        purpose: document.querySelector("#purpose .frame")?.innerHTML || "",
         flights: document.querySelector("#flights .cards")?.innerHTML || "",
         stays: document.querySelector("#stays .cards")?.innerHTML || "",
         note: document.querySelector(".note-frame")?.innerHTML || "",
@@ -252,6 +464,11 @@
         staysIntro: document.querySelector("#stays .section-intro")?.innerHTML || "",
         placesIntro: document.querySelector("#places .section-intro")?.innerHTML || "",
         flightsIntro: document.querySelector("#flights .section-intro")?.innerHTML || "",
+        todosIntro: document.querySelector("#todos .todo-intro > div")?.innerHTML || "",
+        conferenceBanner: document.querySelector("#conference-banner .conference-banner-frame")?.innerHTML || "",
+        conferenceIntro: document.querySelector("#conference .section-intro")?.innerHTML || "",
+        conferenceBody: document.querySelector("#conference .frame")?.innerHTML || "",
+        weatherTitle: document.querySelector("#weather-title")?.innerHTML || "",
       },
       days: clone(api.getDays()),
       places: clone(api.getPlaces()),
@@ -273,7 +490,6 @@
       if (el && typeof html === "string" && html) el.innerHTML = html;
     };
     setHtml("#hero .hero-frame", s.hero);
-    setHtml("#purpose .frame", s.purpose);
     setHtml("#flights .cards", s.flights);
     setHtml("#stays .cards", s.stays);
     setHtml(".note-frame", s.note);
@@ -282,6 +498,14 @@
     setHtml("#stays .section-intro", s.staysIntro);
     setHtml("#places .section-intro", s.placesIntro);
     setHtml("#flights .section-intro", s.flightsIntro);
+    setHtml("#todos .todo-intro > div", s.todosIntro);
+    setHtml("#conference-banner .conference-banner-frame", s.conferenceBanner);
+    setHtml("#conference .section-intro", s.conferenceIntro);
+    setHtml("#conference .frame", s.conferenceBody);
+    if (typeof s.weatherTitle === "string" && s.weatherTitle) {
+      const weatherTitle = document.querySelector("#weather-title");
+      if (weatherTitle) weatherTitle.innerHTML = s.weatherTitle;
+    }
 
     if (Array.isArray(snap.days)) api.setDays(snap.days);
     if (Array.isArray(snap.places)) api.setPlaces(snap.places);
@@ -327,7 +551,9 @@
     }
 
     document.querySelectorAll("#todo-list .todo-item").forEach((li) => {
-      const id = li.querySelector("input[data-todo]")?.dataset.todo;
+      const id =
+        li.querySelector("input[data-todo]")?.dataset.todo ||
+        li.dataset.reorderId;
       const text = li.querySelector(".todo-text");
       if (!id || !text) return;
       const todo = api.getTodos().find((t) => t.id === id);
@@ -364,61 +590,114 @@
   function enterEditMode() {
     editing = true;
     document.body.classList.add("edit-mode");
+    suppressDbSave = true;
     savedSnapshot = takeSnapshot();
     api.refreshTodoList?.();
     enableEditing();
-    setDirty(false);
+    dirty = false;
+    document.body.classList.remove("is-dirty");
+    suppressDbSave = false;
+    updateEditChrome();
     setBtnVisible(btnEdit, false);
     setBtnVisible(btnSave, true);
     setBtnVisible(btnCancel, true);
+    setTextFormatVisible(true);
     document.body.classList.add("edit-toolbar-open");
   }
 
   function exitEditMode() {
+    if (dbSaveTimer) {
+      window.clearTimeout(dbSaveTimer);
+      dbSaveTimer = null;
+    }
     editing = false;
     disableEditing();
     document.body.classList.remove("edit-mode");
     document.body.classList.remove("edit-toolbar-open");
     api.refreshTodoList?.();
-    setDirty(false);
+    dirty = false;
+    document.body.classList.remove("is-dirty");
     setBtnVisible(btnEdit, true);
     setBtnVisible(btnSave, false);
-    if (btnSave) btnSave.disabled = true;
+    if (btnSave) {
+      btnSave.disabled = false;
+      btnSave.textContent = "Done";
+    }
     setBtnVisible(btnCancel, false);
+    setTextFormatVisible(false);
   }
 
   async function saveEdits() {
     if (!editing) return;
-    harvestDynamicEdits();
-    const snapshot = takeSnapshot();
     if (btnSave) {
       btnSave.disabled = true;
-      btnSave.textContent = "Saving…";
+      btnSave.textContent = dirty ? "Saving…" : "Done";
     }
     try {
-      await api.savePageContent(snapshot);
-      savedSnapshot = snapshot;
+      if (dirty || dbSaveTimer || dbSaveInFlight) {
+        await flushDbSave();
+        if (dbSaveInFlight) await dbSaveInFlight;
+      }
+      savedSnapshot = takeSnapshot();
       exitEditMode();
-      if (editHint) editHint.textContent = "Saved";
+      if (editHint) editHint.textContent = "Done";
     } catch (err) {
       console.error(err);
       if (editHint) editHint.textContent = "Save failed: " + (err.message || "please retry");
       setDirty(true);
     } finally {
-      if (btnSave) btnSave.textContent = "Save";
+      if (btnSave && editing) {
+        btnSave.disabled = false;
+        updateEditChrome();
+      } else if (btnSave) {
+        btnSave.textContent = "Done";
+      }
     }
   }
 
-  function cancelEdits() {
-    if (dirty && !window.confirm("Discard unsaved changes?")) return;
+  async function cancelEdits() {
+    // Already synced — Cancel just exits, does not rewind cloud
+    if (!dirty && !dbSaveTimer && !dbSaveInFlight) {
+      exitEditMode();
+      if (editHint) editHint.textContent = "";
+      return;
+    }
+    if (!window.confirm("Discard changes that are still syncing?")) return;
+    suppressDbSave = true;
+    if (dbSaveTimer) {
+      window.clearTimeout(dbSaveTimer);
+      dbSaveTimer = null;
+    }
     applySnapshot(savedSnapshot);
+    try {
+      if (savedSnapshot) await api.savePageContent(savedSnapshot);
+    } catch (err) {
+      console.error(err);
+      if (editHint) editHint.textContent = "Could not revert cloud copy";
+    }
     exitEditMode();
+    suppressDbSave = false;
+    if (editHint) editHint.textContent = "";
   }
 
   setBtnVisible(btnEdit, true);
   setBtnVisible(btnSave, false);
   setBtnVisible(btnCancel, false);
-  if (btnSave) btnSave.disabled = true;
+  setTextFormatVisible(false);
+  if (btnSave) {
+    btnSave.disabled = false;
+    btnSave.textContent = "Done";
+  }
+
+  buildHighlightSwatches();
+  textFormatTools?.addEventListener("mousedown", (e) => {
+    // Keep text selection when clicking format controls
+    e.preventDefault();
+  });
+  btnBold?.addEventListener("click", (e) => {
+    e.preventDefault();
+    toggleBoldSelection();
+  });
 
   btnEdit?.addEventListener("click", () => enterEditMode());
   btnSave?.addEventListener("click", () => saveEdits());
@@ -437,6 +716,15 @@
 
   window.addEventListener("beforeunload", (e) => {
     if (editing && dirty) {
+      // Best-effort flush so typed text is not lost
+      try {
+        harvestDynamicEdits();
+        const snapshot = takeSnapshot();
+        const ref = api.savePageContent?.(snapshot);
+        if (ref && typeof ref.catch === "function") ref.catch(() => {});
+      } catch (_) {
+        /* ignore */
+      }
       e.preventDefault();
       e.returnValue = "";
     }
@@ -458,18 +746,25 @@
     if (!editing) return;
     if (e.target?.closest?.(".tag-tone-edit, .tag-tone-picker")) return;
     closeTonePickers();
-    const mapBtn = e.target?.closest?.(".map-btn");
-    if (mapBtn) {
+    const toneBtn = e.target?.closest?.(".map-btn, .btn[data-btn-key]");
+    if (toneBtn) {
       e.preventDefault();
       e.stopPropagation();
     }
   });
 
-  // Load shared page content
+  // Load shared page content from Firebase (source of truth for edited text).
+  // Checklist items/tabs prefer live fields from onSnapshot; page still restores HTML copy.
   api.loadPageContent().then((snap) => {
     if (snap) {
-      applySnapshot(snap);
-      savedSnapshot = snap;
+      applySnapshot({
+        ...snap,
+        // Keep checklist owned by items/todoTabs listeners to avoid stale labels
+        todos: undefined,
+        todoTabs: undefined,
+        activeTodoTab: undefined,
+      });
+      savedSnapshot = null;
     }
   });
 })();
