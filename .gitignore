@@ -6,3 +6,4 @@ desktop.ini
 .idea/
 word/
 *.docx
+node_modules/
