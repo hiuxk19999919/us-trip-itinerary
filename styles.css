@@ -732,17 +732,6 @@ mark.text-hl.chip-none {
   overflow: hidden;
 }
 
-.world-clock::before {
-  content: "";
-  position: absolute;
-  inset: auto -20% -35% auto;
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  pointer-events: none;
-}
-
 .world-clock-title {
   margin: 0;
   position: relative;
