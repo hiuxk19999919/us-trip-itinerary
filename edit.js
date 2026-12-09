@@ -57,6 +57,7 @@
     "#main .body-text",
     "#main .section-intro p",
     "#main .timeline-body .chip",
+    "#main .stay-card .chip[data-tag-key]",
     "#main .flight-date",
     "#main .flight-no",
     "#main .code",
@@ -567,6 +568,18 @@
       });
       if (nextItems.length) day.items = nextItems;
     }
+
+    document.querySelectorAll("#stays .stay-card .chip[data-tag-key]").forEach((chip) => {
+      const label = chip.textContent.trim();
+      if (!label) return;
+      const oldKey = chip.dataset.tagKey || "";
+      // Keep tone key as the city/label before "·" when present
+      const nextKey = (label.split("·")[0] || label).trim() || oldKey;
+      if (oldKey && nextKey && oldKey !== nextKey && api.renameTagKey) {
+        api.renameTagKey(oldKey, nextKey);
+      }
+      if (nextKey) chip.dataset.tagKey = nextKey;
+    });
 
     document.querySelectorAll("#todo-list .todo-item").forEach((li) => {
       const id =
