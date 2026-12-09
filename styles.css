@@ -838,11 +838,6 @@ mark.text-hl.chip-none {
   min-width: 0;
 }
 
-.world-clock-offset {
-  font-weight: 700;
-  opacity: 1;
-}
-
 .world-clock-card.is-home .world-clock-time {
   letter-spacing: -0.05em;
 }

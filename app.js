@@ -1945,33 +1945,6 @@
     },
   ];
 
-  function tzOffsetMinutes(date, timeZone) {
-    const parts = Object.fromEntries(
-      new Intl.DateTimeFormat("en-US", {
-        timeZone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hourCycle: "h23",
-      })
-        .formatToParts(date)
-        .filter((part) => part.type !== "literal")
-        .map((part) => [part.type, part.value])
-    );
-    const asUtc = Date.UTC(
-      Number(parts.year),
-      Number(parts.month) - 1,
-      Number(parts.day),
-      Number(parts.hour),
-      Number(parts.minute),
-      Number(parts.second)
-    );
-    return Math.round((asUtc - date.getTime()) / 60000);
-  }
-
   function clockParts(date, timeZone) {
     const parts = Object.fromEntries(
       new Intl.DateTimeFormat("en-GB", {
@@ -1996,20 +1969,6 @@
     };
   }
 
-  function formatOffsetVsHkg(date, timeZone) {
-    const home = tzOffsetMinutes(date, "Asia/Hong_Kong");
-    const there = tzOffsetMinutes(date, timeZone);
-    const diffMin = there - home;
-    if (diffMin === 0) return "~0hr vs HKG";
-    const abs = Math.abs(diffMin);
-    const hours = Math.floor(abs / 60);
-    const mins = abs % 60;
-    // Round to nearest hour for the ~Nhr label when close
-    const rounded =
-      mins >= 30 ? hours + 1 : hours || (mins > 0 ? 1 : 0);
-    return `~${rounded}hr vs HKG`;
-  }
-
   function setTextIfChanged(el, value) {
     if (!el) return;
     if (el.textContent !== value) el.textContent = value;
@@ -2021,7 +1980,6 @@
     const now = new Date();
     listEl.innerHTML = WORLD_CLOCKS.map((city, index) => {
       const parts = clockParts(now, city.tz);
-      const offset = city.home ? "" : formatOffsetVsHkg(now, city.tz);
       return `
         <article
           class="world-clock-card ${escapeHtml(city.className)}${city.home ? " is-home" : ""}"
@@ -2034,7 +1992,6 @@
           </p>
           <p class="world-clock-meta">
             <span data-clock-day>${escapeHtml(parts.day)}</span>
-            ${offset ? `<span class="world-clock-offset" data-clock-offset>${escapeHtml(offset)}</span>` : ""}
           </p>
         </article>`;
     }).join("");
@@ -2058,12 +2015,6 @@
       setTextIfChanged(card.querySelector("[data-clock-minute]"), parts.minute);
       setTextIfChanged(card.querySelector("[data-clock-second]"), parts.second);
       setTextIfChanged(card.querySelector("[data-clock-day]"), parts.day);
-      if (!city.home) {
-        setTextIfChanged(
-          card.querySelector("[data-clock-offset]"),
-          formatOffsetVsHkg(now, city.tz)
-        );
-      }
     });
   }
 
