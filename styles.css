@@ -1759,9 +1759,32 @@ body.edit-mode .todo-item .todo-main:hover {
 
 /* —— Stays —— */
 .stay-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.stay-remove {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  padding: 4px 12px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--coral) 45%, var(--paper));
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.stay-remove:hover,
+.stay-remove:focus-visible {
+  background: var(--coral);
+}
+
+body:not(.edit-mode) .stay-remove {
+  display: none !important;
 }
 
 .stay-card h3 {

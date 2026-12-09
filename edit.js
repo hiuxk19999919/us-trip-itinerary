@@ -287,7 +287,7 @@
     if (el.matches(".todo-tab-hint") || el.closest(".todo-tab-hint")) {
       return el.matches(".todo-tab-hint");
     }
-    if (el.closest("a, button, input, textarea, .place-map, .link-row, .place-actions, .hero-cta, .world-clock, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-add-row, .todo-remove, .todo-tab-add, .todo-tab-remove, .timeline-add-row, .timeline-remove, .tag-tone-edit, .tag-tone-picker, .nav, .edit-actions, .text-format-tools, #todo-sync-status, .todo-sync-line, #weather-cities, #weather-strip, #weather-subtitle, #weather-refresh")) {
+    if (el.closest("a, button, input, textarea, .place-map, .link-row, .place-actions, .hero-cta, .world-clock, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-add-row, .todo-remove, .todo-tab-add, .todo-tab-remove, .timeline-add-row, .timeline-remove, .stay-remove, .tag-tone-edit, .tag-tone-picker, .nav, .edit-actions, .text-format-tools, #todo-sync-status, .todo-sync-line, #weather-cities, #weather-strip, #weather-subtitle, #weather-refresh")) {
       return false;
     }
     if (el.id === "todo-sync-status" || el.querySelector("#todo-sync-status")) {
@@ -422,6 +422,35 @@
     });
   }
 
+  function clearStayRemoveControls() {
+    document.querySelectorAll(".stay-remove").forEach((btn) => btn.remove());
+  }
+
+  function decorateStayRemoveControls() {
+    clearStayRemoveControls();
+    const cards = [...document.querySelectorAll("#stays .stay-card")];
+    const canRemove = cards.length > 1;
+    cards.forEach((card) => {
+      card.classList.add("is-editing-stay");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "stay-remove";
+      btn.textContent = "Delete";
+      btn.setAttribute("aria-label", "Delete stay");
+      btn.hidden = !canRemove;
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const remaining = document.querySelectorAll("#stays .stay-card");
+        if (remaining.length <= 1) return;
+        card.remove();
+        decorateStayRemoveControls();
+        setDirty(true);
+      });
+      card.insertBefore(btn, card.firstChild);
+    });
+  }
+
   function enableEditing() {
     document.querySelectorAll(EDITABLE_SELECTOR).forEach((el) => {
       if (!isEditableTarget(el)) return;
@@ -434,6 +463,7 @@
       }
     });
     decorateTagColorControls();
+    decorateStayRemoveControls();
   }
 
   function stopTodoEditEvent(e) {
@@ -442,6 +472,10 @@
 
   function disableEditing() {
     clearTagColorControls();
+    clearStayRemoveControls();
+    document.querySelectorAll(".stay-card.is-editing-stay").forEach((card) => {
+      card.classList.remove("is-editing-stay");
+    });
     document.querySelectorAll(".is-editable").forEach((el) => {
       if (el.classList.contains("todo-tab-label") || el.classList.contains("todo-text")) {
         el.removeEventListener("click", stopTodoEditEvent);
@@ -462,6 +496,32 @@
     return el ? el.innerHTML || "" : null;
   }
 
+  function cleanEditableChromeHtml(root) {
+    if (!root) return "";
+    const clone = root.cloneNode(true);
+    clone
+      .querySelectorAll(
+        ".stay-remove, .tag-tone-edit, .tag-tone-picker, .timeline-remove, .timeline-add-row"
+      )
+      .forEach((el) => el.remove());
+    clone.querySelectorAll(".tag-chip-wrap").forEach((wrap) => {
+      const target = wrap.querySelector(
+        ".chip[data-tag-key], .map-btn, .btn[data-btn-key], a.btn"
+      );
+      if (target) wrap.replaceWith(target);
+      else wrap.remove();
+    });
+    clone.querySelectorAll(".is-editable").forEach((el) => {
+      el.classList.remove("is-editable");
+      el.removeAttribute("contenteditable");
+      el.removeAttribute("spellcheck");
+    });
+    clone.querySelectorAll(".is-editing-stay").forEach((el) => {
+      el.classList.remove("is-editing-stay");
+    });
+    return clone.innerHTML || "";
+  }
+
   function takeSnapshot() {
     const staticHtml = {};
     const pairs = [
@@ -478,8 +538,14 @@
       ["weatherTitle", "#weather-title"],
     ];
     pairs.forEach(([key, sel]) => {
-      const html = htmlIfPresent(sel);
-      if (html != null) staticHtml[key] = html;
+      const el = document.querySelector(sel);
+      if (!el) return;
+      if (key === "stays" || key === "flights" || key === "hero" || key === "note") {
+        staticHtml[key] = cleanEditableChromeHtml(el);
+      } else {
+        const html = htmlIfPresent(sel);
+        if (html != null) staticHtml[key] = html;
+      }
     });
     return {
       staticHtml,
