@@ -537,7 +537,7 @@
     donutEl.innerHTML = `
       <svg class="budget-donut" viewBox="0 0 200 200" role="img" aria-label="Category share chart">
         ${slices}
-        <circle cx="${cx}" cy="${cy}" r="${rInner - 2}" fill="#FFFCF6"></circle>
+        <circle cx="${cx}" cy="${cy}" r="${rInner - 2}" fill="none"></circle>
         <text x="${cx}" y="${cy - 4}" text-anchor="middle" class="budget-donut-total">${escapeHtml(formatUsd(totalUsd))}</text>
         <text x="${cx}" y="${cy + 16}" text-anchor="middle" class="budget-donut-sub">≈ ${escapeHtml(formatMoney(toHkd(totalUsd), "HKD"))}</text>
       </svg>`;
