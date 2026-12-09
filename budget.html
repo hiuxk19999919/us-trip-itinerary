@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Trip budget ledger · settle in USD · US academic trip" />
+  <title>Budget · US Academic Trip</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="page-budget">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <nav class="nav" aria-label="Primary">
+      <a class="nav-brand" href="index.html">US Trip</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-menu" id="nav-menu">
+        <li><a href="index.html#hero">Home</a></li>
+        <li><a href="index.html#flights">Flights</a></li>
+        <li><a href="index.html#days">Itinerary</a></li>
+        <li><a href="index.html#todos">Checklist</a></li>
+        <li><a href="index.html#stays">Stays</a></li>
+        <li><a href="budget.html" aria-current="page">Budget</a></li>
+        <li><a href="places.html">Places</a></li>
+      </ul>
+    </nav>
+    <p class="budget-sync" id="budget-sync" aria-live="polite"></p>
+  </header>
+
+  <main id="main">
+    <section class="section budget-section" id="budget" aria-labelledby="budget-title">
+      <div class="budget-head">
+        <div class="budget-intro">
+          <h1 id="budget-title">Budget</h1>
+          <p>Settlements in USD; other currencies convert automatically.</p>
+        </div>
+        <div class="budget-actions">
+          <button type="button" class="btn btn-coral" id="budget-add">+ Add expense</button>
+          <button type="button" class="budget-rates-btn" id="budget-refresh-rates">Update rates</button>
+          <p class="budget-rates-meta" id="budget-rates-meta"></p>
+        </div>
+      </div>
+
+      <div class="budget-filters" id="budget-filters" role="group" aria-label="Filter expenses">
+        <label class="budget-filter">
+          <span>Date</span>
+          <select id="budget-filter-date" aria-label="Filter by date">
+            <option value="all">All dates</option>
+          </select>
+        </label>
+        <div class="budget-filter budget-filter-cat">
+          <span>Category</span>
+          <div class="budget-filter-cat-row">
+            <select id="budget-filter-category" aria-label="Filter by category">
+              <option value="all">All categories</option>
+            </select>
+            <button type="button" class="budget-cat-add" id="budget-cat-add" title="Add category">+ Catg</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="budget-summary" id="budget-summary" hidden></div>
+
+      <div class="frame budget-frame">
+        <div class="budget-list" id="budget-list" role="list" aria-live="polite">
+          <p class="budget-empty">No expenses yet.</p>
+        </div>
+      </div>
+
+      <section class="budget-chart-block" id="budget-chart-block" hidden aria-labelledby="budget-chart-title">
+        <h2 id="budget-chart-title">By category</h2>
+        <div class="budget-chart-layout">
+          <div class="budget-donut-wrap" id="budget-donut" aria-hidden="true"></div>
+          <ul class="budget-chart-legend" id="budget-chart-legend"></ul>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog class="budget-dialog" id="budget-dialog" aria-labelledby="budget-dialog-title">
+    <form class="budget-form" id="budget-form" method="dialog">
+      <h2 id="budget-dialog-title">Add expense</h2>
+
+      <div class="budget-type-toggle" role="group" aria-label="Expense type">
+        <button type="button" class="budget-type-btn" data-type="prepay" aria-pressed="false">Prepayment</button>
+        <button type="button" class="budget-type-btn is-active" data-type="daily" aria-pressed="true">Daily spend</button>
+      </div>
+
+      <label class="budget-field">
+        <span class="visually-hidden">Item</span>
+        <input type="text" name="title" id="budget-title-input" placeholder="Item" required maxlength="120" autocomplete="off" />
+      </label>
+
+      <div class="budget-row">
+        <label class="budget-field budget-field-grow">
+          <span class="visually-hidden">Amount</span>
+          <input type="number" name="amount" id="budget-amount" placeholder="Amount" min="0" step="0.01" required inputmode="decimal" />
+        </label>
+        <label class="budget-field budget-field-currency">
+          <span class="visually-hidden">Currency</span>
+          <select name="currency" id="budget-currency" aria-label="Currency"></select>
+        </label>
+      </div>
+
+      <div class="budget-field budget-field-cat">
+        <span class="visually-hidden">Category</span>
+        <div class="budget-filter-cat-row">
+          <select name="category" id="budget-category" aria-label="Category" required></select>
+          <button type="button" class="budget-cat-add" id="budget-cat-add-form" title="Add category">+ Catg</button>
+        </div>
+      </div>
+
+      <label class="budget-field">
+        <span class="visually-hidden">Date</span>
+        <input type="date" name="date" id="budget-date" required />
+      </label>
+
+      <input type="hidden" name="id" id="budget-edit-id" value="" />
+
+      <div class="budget-form-actions">
+        <button type="button" class="budget-cancel" id="budget-cancel">Cancel</button>
+        <button type="submit" class="btn btn-coral" id="budget-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="budget-dialog" id="budget-cat-dialog" aria-labelledby="budget-cat-dialog-title">
+    <form class="budget-form" id="budget-cat-form" method="dialog">
+      <h2 id="budget-cat-dialog-title">Add category</h2>
+      <p class="budget-cat-dialog-lead">Name a new spending category for this trip.</p>
+      <label class="budget-field">
+        <span class="visually-hidden">Category name</span>
+        <input
+          type="text"
+          name="label"
+          id="budget-cat-name"
+          placeholder="Category name"
+          required
+          maxlength="40"
+          autocomplete="off"
+        />
+      </label>
+      <p class="budget-cat-error" id="budget-cat-error" hidden></p>
+      <div class="budget-form-actions">
+        <button type="button" class="budget-cancel" id="budget-cat-cancel">Cancel</button>
+        <button type="submit" class="btn btn-coral" id="budget-cat-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="site-footer">
+    <p>SEC/AAS 2027 · University of Tennessee, Knoxville</p>
+    <div class="footer-links">
+      <a href="index.html">Back to itinerary</a>
+    </div>
+  </footer>
+
+  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="budget.js"></script>
+</body>
+</html>

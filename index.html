@@ -15,7 +15,7 @@
 
   <header class="site-header" id="top">
     <nav class="nav" aria-label="Primary">
-      <a class="nav-brand" href="#hero">US Trip</a>
+      <a class="nav-brand" href="index.html#hero">US Trip</a>
       <div class="edit-actions" id="edit-actions" role="group" aria-label="Edit controls">
         <button type="button" class="btn btn-outline btn-nav" id="btn-edit">Edit</button>
         <button type="button" class="btn btn-coral btn-nav is-hidden" id="btn-save" hidden>Done</button>
@@ -30,13 +30,12 @@
       </button>
       <ul class="nav-menu" id="nav-menu">
         <li><a href="#hero">Home</a></li>
-        <li><a href="#weather">Weather</a></li>
         <li><a href="#flights">Flights</a></li>
         <li><a href="#days">Itinerary</a></li>
         <li><a href="#todos">Checklist</a></li>
         <li><a href="#stays">Stays</a></li>
-        <li><a href="#conference">Conference</a></li>
-        <li><a href="#places">Places</a></li>
+        <li><a href="budget.html">Budget</a></li>
+        <li><a href="places.html">Places</a></li>
       </ul>
     </nav>
     <p class="edit-hint" id="edit-hint" aria-live="polite"></p>
@@ -44,21 +43,22 @@
 
   <main id="main">
     <section class="section hero" id="hero" aria-labelledby="hero-title">
-      <div class="frame hero-frame">
-        <p class="eyebrow">United States · 27 Jan – 1 Feb 2027</p>
-        <h1 id="hero-title">Proposed Travel Itinerary</h1>
-        <p class="hero-lead">Dallas / Fort Worth and Knoxville academic trip — present a paper, and see a little along the way.</p>
-        <div class="hero-cta">
-          <a class="btn chip-coral" data-btn-key="ctaDays" href="#days">View daily itinerary</a>
-          <a class="btn chip-none" data-btn-key="ctaFlights" href="#flights">Flight info</a>
+      <div class="frame hero-shell">
+        <div class="hero-main">
+          <p class="eyebrow">United States · 27 Jan – 1 Feb 2027</p>
+          <h1 id="hero-title">Proposed Travel Itinerary</h1>
+          <p class="hero-lead">Dallas / Fort Worth and Knoxville academic trip — present a paper, and see a little along the way.</p>
+          <div class="hero-cta">
+            <a class="btn chip-coral" data-btn-key="ctaDays" href="#days">View daily itinerary</a>
+            <a class="btn chip-none" data-btn-key="ctaFlights" href="#flights">Flight info</a>
+          </div>
         </div>
-      </div>
-    </section>
-
-    <section class="section" id="conference-banner" aria-labelledby="conference-banner-title">
-      <div class="frame conference-banner-frame">
-        <h2 id="conference-banner-title" class="conference-banner-title">66th Southeast Conference of the Association for Asian Studies (SEC/AAS)</h2>
-        <p class="conference-banner-theme body-text">“Asias in the Remaking: Histories, Practices, Imaginaries”</p>
+        <aside class="world-clock" id="world-clock" aria-label="World clock">
+          <p class="world-clock-title">World clock</p>
+          <div class="world-clock-list" id="world-clock-list">
+            <!-- filled by JS -->
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -310,29 +310,6 @@
             <a class="map-btn map-btn-route chip-none" data-btn-key="route" href="https://www.google.com/maps/dir/?api=1&amp;origin=Dallas%20Fort%20Worth%20International%20Airport&amp;destination=1025%20Elm%20Street%2C%20Dallas%2C%20TX%2075202" target="_blank" rel="noopener">From DFW</a>
           </div>
         </article>
-      </div>
-    </section>
-
-    <section class="section" id="conference" aria-labelledby="conference-title">
-      <div class="section-intro">
-        <h2 id="conference-title">Conference</h2>
-        <p>SEC/AAS · University of Tennessee, Knoxville · 29–31 January 2027</p>
-      </div>
-      <div class="frame">
-        <p class="body-text placeholder-note">Content coming soon.</p>
-      </div>
-    </section>
-
-    <section class="section" id="places" aria-labelledby="places-title">
-      <div class="section-intro">
-        <h2 id="places-title">Places overview</h2>
-        <p>Airports, stays, and sights · filter by type</p>
-      </div>
-      <div class="place-filters" id="place-filters" role="group" aria-label="Place type filters">
-        <!-- filled by JS -->
-      </div>
-      <div class="places-rail" id="places-list">
-        <!-- filled by JS -->
       </div>
     </section>
 

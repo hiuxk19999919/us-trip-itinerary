@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Places overview · US academic trip · Dallas / Fort Worth / Knoxville" />
+  <title>Places overview · US Academic Trip</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="page-places">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <nav class="nav" aria-label="Primary">
+      <a class="nav-brand" href="index.html">US Trip</a>
+      <div class="edit-actions" id="edit-actions" role="group" aria-label="Edit controls">
+        <button type="button" class="btn btn-outline btn-nav" id="btn-edit">Edit</button>
+        <button type="button" class="btn btn-coral btn-nav is-hidden" id="btn-save" hidden>Done</button>
+        <button type="button" class="btn btn-outline btn-nav is-hidden" id="btn-cancel" hidden>Cancel</button>
+        <div class="text-format-tools is-hidden" id="text-format-tools" hidden aria-label="Text formatting">
+          <button type="button" class="btn btn-outline btn-nav btn-bold" id="btn-bold" title="Bold / unbold selected text" aria-label="Bold">B</button>
+          <div class="text-hl-swatches" id="text-hl-swatches" role="group" aria-label="Highlight color"></div>
+        </div>
+      </div>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-menu" id="nav-menu">
+        <li><a href="index.html#hero">Home</a></li>
+        <li><a href="index.html#flights">Flights</a></li>
+        <li><a href="index.html#days">Itinerary</a></li>
+        <li><a href="index.html#todos">Checklist</a></li>
+        <li><a href="index.html#stays">Stays</a></li>
+        <li><a href="budget.html">Budget</a></li>
+        <li><a href="places.html" aria-current="page">Places</a></li>
+      </ul>
+    </nav>
+    <p class="edit-hint" id="edit-hint" aria-live="polite"></p>
+  </header>
+
+  <main id="main">
+    <section class="section" id="places" aria-labelledby="places-title">
+      <div class="section-intro">
+        <h2 id="places-title">Places overview</h2>
+        <p>Airports, stays, and sights · filter by type</p>
+      </div>
+      <div class="place-filters" id="place-filters" role="group" aria-label="Place type filters">
+        <!-- filled by JS -->
+      </div>
+      <div class="places-rail" id="places-list">
+        <!-- filled by JS -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>SEC/AAS 2027 · University of Tennessee, Knoxville</p>
+    <div class="footer-links">
+      <button type="button" class="footer-backup" id="btn-export-backup" title="Download a JSON backup of the current trip record">Download backup</button>
+      <a href="index.html">Back to itinerary</a>
+    </div>
+  </footer>
+
+  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+  <script src="edit.js"></script>
+</body>
+</html>

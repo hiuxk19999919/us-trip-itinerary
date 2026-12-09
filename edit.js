@@ -68,6 +68,7 @@
     "#main .day-header p",
     "#main .todo-text",
     "#main .todo-tab-label",
+    "#main .todo-tab-hint",
     "#main .place-when",
     "#main .place-addr",
     "#main .place-details li",
@@ -282,7 +283,10 @@
     if (el.matches(".todo-tab-label") || el.closest(".todo-tab-label")) {
       return el.matches(".todo-tab-label");
     }
-    if (el.closest("a, button, input, textarea, .place-map, .link-row, .place-actions, .hero-cta, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-tab-hint, .todo-add-row, .todo-remove, .todo-tab-add, .todo-tab-remove, .tag-tone-edit, .tag-tone-picker, .nav, .edit-actions, .text-format-tools, #todo-sync-status, .todo-sync-line, #weather-cities, #weather-strip, #weather-subtitle, #weather-refresh")) {
+    if (el.matches(".todo-tab-hint") || el.closest(".todo-tab-hint")) {
+      return el.matches(".todo-tab-hint");
+    }
+    if (el.closest("a, button, input, textarea, .place-map, .link-row, .place-actions, .hero-cta, .world-clock, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-add-row, .todo-remove, .todo-tab-add, .todo-tab-remove, .timeline-add-row, .timeline-remove, .tag-tone-edit, .tag-tone-picker, .nav, .edit-actions, .text-format-tools, #todo-sync-status, .todo-sync-line, #weather-cities, #weather-strip, #weather-subtitle, #weather-refresh")) {
       return false;
     }
     if (el.id === "todo-sync-status" || el.querySelector("#todo-sync-status")) {
@@ -452,24 +456,32 @@
     return JSON.parse(JSON.stringify(value));
   }
 
+  function htmlIfPresent(sel) {
+    const el = document.querySelector(sel);
+    return el ? el.innerHTML || "" : null;
+  }
+
   function takeSnapshot() {
+    const staticHtml = {};
+    const pairs = [
+      ["hero", "#hero .hero-main"],
+      ["flights", "#flights .cards"],
+      ["stays", "#stays .cards"],
+      ["note", ".note-frame"],
+      ["footer", ".site-footer > p"],
+      ["daysIntro", "#days .section-intro"],
+      ["staysIntro", "#stays .section-intro"],
+      ["placesIntro", "#places .section-intro"],
+      ["flightsIntro", "#flights .section-intro"],
+      ["todosIntro", "#todos .todo-intro > div"],
+      ["weatherTitle", "#weather-title"],
+    ];
+    pairs.forEach(([key, sel]) => {
+      const html = htmlIfPresent(sel);
+      if (html != null) staticHtml[key] = html;
+    });
     return {
-      staticHtml: {
-        hero: document.querySelector("#hero .hero-frame")?.innerHTML || "",
-        flights: document.querySelector("#flights .cards")?.innerHTML || "",
-        stays: document.querySelector("#stays .cards")?.innerHTML || "",
-        note: document.querySelector(".note-frame")?.innerHTML || "",
-        footer: document.querySelector(".site-footer > p")?.innerHTML || "",
-        daysIntro: document.querySelector("#days .section-intro")?.innerHTML || "",
-        staysIntro: document.querySelector("#stays .section-intro")?.innerHTML || "",
-        placesIntro: document.querySelector("#places .section-intro")?.innerHTML || "",
-        flightsIntro: document.querySelector("#flights .section-intro")?.innerHTML || "",
-        todosIntro: document.querySelector("#todos .todo-intro > div")?.innerHTML || "",
-        conferenceBanner: document.querySelector("#conference-banner .conference-banner-frame")?.innerHTML || "",
-        conferenceIntro: document.querySelector("#conference .section-intro")?.innerHTML || "",
-        conferenceBody: document.querySelector("#conference .frame")?.innerHTML || "",
-        weatherTitle: document.querySelector("#weather-title")?.innerHTML || "",
-      },
+      staticHtml,
       days: clone(api.getDays()),
       places: clone(api.getPlaces()),
       todos: clone(api.getTodos()),
@@ -489,7 +501,7 @@
       const el = document.querySelector(sel);
       if (el && typeof html === "string" && html) el.innerHTML = html;
     };
-    setHtml("#hero .hero-frame", s.hero);
+    setHtml("#hero .hero-main", s.hero);
     setHtml("#flights .cards", s.flights);
     setHtml("#stays .cards", s.stays);
     setHtml(".note-frame", s.note);
@@ -499,9 +511,6 @@
     setHtml("#places .section-intro", s.placesIntro);
     setHtml("#flights .section-intro", s.flightsIntro);
     setHtml("#todos .todo-intro > div", s.todosIntro);
-    setHtml("#conference-banner .conference-banner-frame", s.conferenceBanner);
-    setHtml("#conference .section-intro", s.conferenceIntro);
-    setHtml("#conference .frame", s.conferenceBody);
     if (typeof s.weatherTitle === "string" && s.weatherTitle) {
       const weatherTitle = document.querySelector("#weather-title");
       if (weatherTitle) weatherTitle.innerHTML = s.weatherTitle;
@@ -528,26 +537,35 @@
       const placeEl = document.querySelector("#timeline-panel .day-header p");
       if (titleEl) day.title = titleEl.textContent.trim();
       if (placeEl) day.place = placeEl.textContent.trim();
-      document.querySelectorAll("#timeline-panel .timeline-item").forEach((li, idx) => {
-        const item = day.items[idx];
-        if (!item) return;
+      const nextItems = [];
+      document.querySelectorAll("#timeline-panel .timeline-item[data-item-index]").forEach((li) => {
+        const idx = Number(li.dataset.itemIndex);
+        const prev =
+          Number.isInteger(idx) && idx >= 0 ? day.items[idx] : null;
         const time = li.querySelector(".timeline-time");
         const title = li.querySelector("h4");
         const region = li.querySelector(".chip[data-tag-key], .chip");
         const note = li.querySelector(".timeline-note");
-        if (time) item.time = time.textContent.trim();
-        if (title) item.title = title.textContent.trim();
+        const item = {
+          ...(prev || {}),
+          time: time ? time.textContent.trim() || "Time" : prev?.time || "Time",
+          title: title ? title.textContent.trim() || "New stop" : prev?.title || "New stop",
+          region: region
+            ? region.textContent.trim() || prev?.region || "Trip"
+            : prev?.region || "Trip",
+          note: note ? note.textContent.trim() : prev?.note || "",
+        };
         if (region) {
-          const oldKey = region.dataset.tagKey || "";
-          const newKey = region.textContent.trim();
-          item.region = newKey;
+          const oldKey = region.dataset.tagKey || prev?.region || "";
+          const newKey = item.region;
           if (oldKey && newKey && oldKey !== newKey && api.renameTagKey) {
             api.renameTagKey(oldKey, newKey);
             region.dataset.tagKey = newKey;
           }
         }
-        if (note) item.note = note.textContent.trim();
+        nextItems.push(item);
       });
+      if (nextItems.length) day.items = nextItems;
     }
 
     document.querySelectorAll("#todo-list .todo-item").forEach((li) => {
@@ -571,6 +589,13 @@
       }
     });
 
+    const hintEl = document.getElementById("todo-tab-hint");
+    if (hintEl) {
+      const tabId = api.getActiveTodoTab?.();
+      const tab = api.getTodoTabs?.().find((t) => t.id === tabId);
+      if (tab) tab.hint = hintEl.textContent.trim();
+    }
+
     document.querySelectorAll("#places-list .place-card[data-place-index]").forEach((card) => {
       const idx = Number(card.dataset.placeIndex);
       const places = api.getPlaces();
@@ -593,6 +618,7 @@
     suppressDbSave = true;
     savedSnapshot = takeSnapshot();
     api.refreshTodoList?.();
+    api.refreshTimeline?.();
     enableEditing();
     dirty = false;
     document.body.classList.remove("is-dirty");
@@ -615,6 +641,7 @@
     document.body.classList.remove("edit-mode");
     document.body.classList.remove("edit-toolbar-open");
     api.refreshTodoList?.();
+    api.refreshTimeline?.();
     dirty = false;
     document.body.classList.remove("is-dirty");
     setBtnVisible(btnEdit, true);
@@ -711,6 +738,10 @@
   });
 
   window.addEventListener("trip-todos-changed", () => {
+    if (editing) setDirty(true);
+  });
+
+  window.addEventListener("trip-days-changed", () => {
     if (editing) setDirty(true);
   });
 

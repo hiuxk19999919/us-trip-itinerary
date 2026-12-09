@@ -805,9 +805,47 @@
     });
   }
 
+  function defaultRegionForDay(day) {
+    const place = String(day?.place || "").trim();
+    if (!place) return "Trip";
+    return place.split(/[·,→]/)[0].trim() || "Trip";
+  }
+
+  function addTimelineItem() {
+    if (!isEditMode()) return;
+    const day = DAYS.find((d) => d.id === activeId) || DAYS[0];
+    if (!day) return;
+    runBeforeRerender();
+    day.items.push({
+      time: "Time",
+      title: "New stop",
+      region: defaultRegionForDay(day),
+      note: "Add details…",
+    });
+    renderTimeline(false);
+    runAfterRerender();
+    window.dispatchEvent(new CustomEvent("trip-days-changed"));
+  }
+
+  function removeTimelineItem(index) {
+    if (!isEditMode()) return;
+    const day = DAYS.find((d) => d.id === activeId) || DAYS[0];
+    if (!day || !Array.isArray(day.items)) return;
+    const idx = Number(index);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= day.items.length) return;
+    if (day.items.length <= 1) return;
+    runBeforeRerender();
+    day.items.splice(idx, 1);
+    renderTimeline(false);
+    runAfterRerender();
+    window.dispatchEvent(new CustomEvent("trip-days-changed"));
+  }
+
   function renderTimeline(animate) {
     if (!panel) return;
     const day = DAYS.find((d) => d.id === activeId) || DAYS[0];
+    const editing = isEditMode();
+    const canRemove = editing && day.items.length > 1;
 
     panel.innerHTML = `
       <div class="day-header">
@@ -818,22 +856,53 @@
       </div>
       <ol class="timeline">
         ${day.items
-          .map(
-            (item) => `
-          <li class="timeline-item">
+          .map((item, index) => {
+            const removeBtn = canRemove
+              ? `<button type="button" class="timeline-remove" data-timeline-remove="${index}" aria-label="Remove stop">Delete</button>`
+              : "";
+            const noteHtml =
+              item.note || editing
+                ? `<p class="timeline-note">${escapeHtml(item.note || "")}</p>`
+                : "";
+            return `
+          <li class="timeline-item${editing ? " is-editing-item" : ""}" data-item-index="${index}">
             <span class="timeline-dot" aria-hidden="true"></span>
             <p class="timeline-time">${escapeHtml(item.time)}</p>
             <div class="timeline-body">
-              <h4>${escapeHtml(item.title)}</h4>
+              <div class="timeline-body-top">
+                <h4>${escapeHtml(item.title)}</h4>
+                ${removeBtn}
+              </div>
               ${regionChip(item.region)}
-              ${item.note ? `<p class="timeline-note">${escapeHtml(item.note)}</p>` : ""}
-              ${mapLinks(item)}
+              ${noteHtml}
+              ${editing ? "" : mapLinks(item)}
             </div>
-          </li>`
-          )
+          </li>`;
+          })
           .join("")}
+        ${
+          editing
+            ? `<li class="timeline-add-row">
+                <button type="button" class="timeline-add-btn" id="timeline-add-btn">+ Add stop</button>
+              </li>`
+            : ""
+        }
       </ol>
     `;
+
+    if (editing) {
+      panel.querySelectorAll("[data-timeline-remove]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          removeTimelineItem(btn.dataset.timelineRemove);
+        });
+      });
+      panel.querySelector("#timeline-add-btn")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        addTimelineItem();
+      });
+    }
 
     panel.classList.remove("is-bounce");
     if (animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -1368,6 +1437,22 @@
     }
   }
 
+  function mergePageRecords(existing, next) {
+    const base = existing && typeof existing === "object" ? deepClone(existing) : {};
+    const incoming = next && typeof next === "object" ? deepClone(next) : {};
+    const mergedStatic = {
+      ...(base.staticHtml || {}),
+      ...(incoming.staticHtml || {}),
+    };
+    return {
+      ...base,
+      ...incoming,
+      staticHtml: mergedStatic,
+      todos: deepClone(TODOS),
+      todoTabs: deepClone(TODO_TABS),
+    };
+  }
+
   function savePageContent(snapshot) {
     if (snapshot && Array.isArray(snapshot.todos)) {
       const normalized = normalizeTodoItems(snapshot.todos);
@@ -1383,22 +1468,21 @@
     if (snapshot && Array.isArray(snapshot.todoTabs)) {
       applyTodoTabs(snapshot.todoTabs);
     }
-    // Always persist the full text snapshot + checklist records together
-    const pageRecord = {
-      ...(snapshot || {}),
-      todos: deepClone(TODOS),
-      todoTabs: deepClone(TODO_TABS),
-    };
-    return ref.set(
-      {
-        page: pageRecord,
-        items: TODOS,
-        checks: todoState,
-        todoTabs: TODO_TABS,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
+    // Merge with existing page so multi-page edits (index vs places) do not wipe each other
+    return ref.get().then((snap) => {
+      const existing = snap.exists ? (snap.data() || {}).page : null;
+      const pageRecord = mergePageRecords(existing, snapshot || {});
+      return ref.set(
+        {
+          page: pageRecord,
+          items: TODOS,
+          checks: todoState,
+          todoTabs: TODO_TABS,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    });
   }
 
   function loadPageContent() {
@@ -1497,6 +1581,16 @@
   }
 
   const WEATHER_CITIES = {
+    hkg: {
+      id: "hkg",
+      label: "Hong Kong",
+      short: "HKG",
+      lat: 22.3193,
+      lon: 114.1694,
+      tz: "Asia/Hong_Kong",
+      className: "weather-city-hkg",
+      liveCard: false,
+    },
     fw: {
       id: "fw",
       label: "Fort Worth",
@@ -1533,7 +1627,9 @@
       month: "Jan",
       dow: "Wed",
       city: "fw",
-      cityLabel: "Fort Worth",
+      from: "hkg",
+      shift: true,
+      cityLabel: "Hong Kong → Fort Worth",
     },
     {
       date: "2027-01-28",
@@ -1578,6 +1674,16 @@
       dow: "Mon",
       city: "dal",
       cityLabel: "Dallas",
+    },
+    {
+      date: "2027-02-02",
+      day: "2",
+      month: "Feb",
+      dow: "Tue",
+      city: "hkg",
+      from: "dal",
+      shift: true,
+      cityLabel: "Dallas → Hong Kong",
     },
   ];
 
@@ -1731,7 +1837,10 @@
         );
         const byCity = Object.fromEntries(entries.map((entry) => [entry.city.id, entry]));
 
-        citiesEl.innerHTML = entries.map(renderLiveCityCard).join("");
+        citiesEl.innerHTML = entries
+          .filter((entry) => entry.city.liveCard !== false)
+          .map(renderLiveCityCard)
+          .join("");
         stripEl.innerHTML = WEATHER_TRIP_DAYS.map((day) =>
           renderTripDayCard(day, byCity)
         ).join("");
@@ -1798,6 +1907,168 @@
     renderTodos();
     applyTagTonesToDom();
     applyBtnTonesToDom();
+  }
+
+  const WORLD_CLOCKS = [
+    {
+      id: "hkg",
+      label: "HKG",
+      short: "HKG",
+      tz: "Asia/Hong_Kong",
+      home: true,
+      className: "world-clock-hkg",
+    },
+    {
+      id: "dal",
+      label: "Dallas",
+      short: "DFW",
+      tz: "America/Chicago",
+      className: "world-clock-dal",
+    },
+    {
+      id: "kn",
+      label: "Knoxville",
+      short: "TYS",
+      tz: "America/New_York",
+      className: "world-clock-kn",
+    },
+  ];
+
+  function tzOffsetMinutes(date, timeZone) {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23",
+      })
+        .formatToParts(date)
+        .filter((part) => part.type !== "literal")
+        .map((part) => [part.type, part.value])
+    );
+    const asUtc = Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour),
+      Number(parts.minute),
+      Number(parts.second)
+    );
+    return Math.round((asUtc - date.getTime()) / 60000);
+  }
+
+  function clockParts(date, timeZone) {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        hour12: false,
+      })
+        .formatToParts(date)
+        .filter((part) => part.type !== "literal")
+        .map((part) => [part.type, part.value])
+    );
+    return {
+      hour: parts.hour || "00",
+      minute: parts.minute || "00",
+      second: parts.second || "00",
+      day: [parts.weekday, parts.day, parts.month].filter(Boolean).join(" "),
+    };
+  }
+
+  function formatOffsetVsHkg(date, timeZone) {
+    const home = tzOffsetMinutes(date, "Asia/Hong_Kong");
+    const there = tzOffsetMinutes(date, timeZone);
+    const diffMin = there - home;
+    if (diffMin === 0) return "~0hr vs HKG";
+    const abs = Math.abs(diffMin);
+    const hours = Math.floor(abs / 60);
+    const mins = abs % 60;
+    // Round to nearest hour for the ~Nhr label when close
+    const rounded =
+      mins >= 30 ? hours + 1 : hours || (mins > 0 ? 1 : 0);
+    return `~${rounded}hr vs HKG`;
+  }
+
+  function setTextIfChanged(el, value) {
+    if (!el) return;
+    if (el.textContent !== value) el.textContent = value;
+  }
+
+  function mountWorldClock() {
+    const listEl = document.getElementById("world-clock-list");
+    if (!listEl || listEl.dataset.mounted === "1") return;
+    const now = new Date();
+    listEl.innerHTML = WORLD_CLOCKS.map((city, index) => {
+      const parts = clockParts(now, city.tz);
+      const offset = city.home ? "" : formatOffsetVsHkg(now, city.tz);
+      return `
+        <article
+          class="world-clock-card ${escapeHtml(city.className)}${city.home ? " is-home" : ""}"
+          data-tz="${escapeHtml(city.tz)}"
+          style="--clock-delay: ${0.06 + index * 0.06}s"
+        >
+          <p class="world-clock-city">${escapeHtml(city.label)}</p>
+          <p class="world-clock-time" aria-label="Local time">
+            <span data-clock-hour>${escapeHtml(parts.hour)}</span><span class="world-clock-colon" aria-hidden="true">:</span><span data-clock-minute>${escapeHtml(parts.minute)}</span><span class="world-clock-colon" aria-hidden="true">:</span><span data-clock-second>${escapeHtml(parts.second)}</span>
+          </p>
+          <p class="world-clock-meta">
+            <span data-clock-day>${escapeHtml(parts.day)}</span>
+            ${offset ? `<span class="world-clock-offset" data-clock-offset>${escapeHtml(offset)}</span>` : ""}
+          </p>
+        </article>`;
+    }).join("");
+    listEl.dataset.mounted = "1";
+  }
+
+  function tickWorldClock() {
+    const listEl = document.getElementById("world-clock-list");
+    if (!listEl) return;
+    if (listEl.dataset.mounted !== "1") {
+      mountWorldClock();
+      return;
+    }
+    const now = new Date();
+    const cards = listEl.querySelectorAll(".world-clock-card");
+    WORLD_CLOCKS.forEach((city, index) => {
+      const card = cards[index];
+      if (!card) return;
+      const parts = clockParts(now, city.tz);
+      setTextIfChanged(card.querySelector("[data-clock-hour]"), parts.hour);
+      setTextIfChanged(card.querySelector("[data-clock-minute]"), parts.minute);
+      setTextIfChanged(card.querySelector("[data-clock-second]"), parts.second);
+      setTextIfChanged(card.querySelector("[data-clock-day]"), parts.day);
+      if (!city.home) {
+        setTextIfChanged(
+          card.querySelector("[data-clock-offset]"),
+          formatOffsetVsHkg(now, city.tz)
+        );
+      }
+    });
+  }
+
+  function initWorldClock() {
+    const root = document.getElementById("world-clock");
+    if (!root) return;
+    mountWorldClock();
+    tickWorldClock();
+    const timer = window.setInterval(tickWorldClock, 1000);
+    window.addEventListener(
+      "pagehide",
+      () => {
+        window.clearInterval(timer);
+      },
+      { once: true }
+    );
   }
 
   window.TripApp = {
@@ -1881,6 +2152,12 @@
       renderTodoTabs();
       renderTodos();
     },
+    refreshTimeline: () => {
+      renderSwitcher();
+      renderTimeline(false);
+    },
+    addTimelineItem,
+    removeTimelineItem,
     rerenderAll,
     savePageContent,
     loadPageContent,
@@ -1892,4 +2169,5 @@
   applyBtnTonesToDom();
   initTodos();
   initWeather();
+  initWorldClock();
 })();
