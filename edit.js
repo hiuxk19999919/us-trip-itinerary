@@ -489,7 +489,7 @@
       tagTones: clone(api.getTagTones?.() || {}),
       btnTones: clone(api.getBtnTones?.() || {}),
       activeDayId: api.getActiveDayId(),
-      activeTodoTab: api.getActiveTodoTab?.() || "prep",
+      activeTodoTab: api.getActiveTodoTab?.() || api.getTodoTabs?.()?.[0]?.id || "prep",
       placeFilter: api.getPlaceFilter(),
     };
   }

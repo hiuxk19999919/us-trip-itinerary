@@ -478,6 +478,9 @@
       if (!seen.has(tab.id)) ordered.push(tab);
     });
     TODO_TABS = ordered;
+    if (!TODO_TABS.some((tab) => tab.id === activeTodoTab)) {
+      activeTodoTab = TODO_TABS[0]?.id || activeTodoTab;
+    }
   }
 
   function reorderTodoTabs(orderedIds) {
@@ -510,7 +513,8 @@
     TODOS = result;
   }
 
-  let activeTodoTab = "prep";
+  let activeTodoTab = TODO_TABS[0]?.id || "prep";
+  let checklistDefaultTabApplied = false;
 
   let TODOS = [
     // Cabin 7kg — personal item
@@ -1556,6 +1560,13 @@
                 console.error(err);
                 setSyncStatus(firebaseErrorText(err));
               });
+          }
+          // First paint: open the first tab in the user's saved order
+          if (!checklistDefaultTabApplied && TODO_TABS.length) {
+            activeTodoTab = TODO_TABS[0].id;
+            checklistDefaultTabApplied = true;
+          } else if (!TODO_TABS.some((tab) => tab.id === activeTodoTab)) {
+            activeTodoTab = TODO_TABS[0]?.id || activeTodoTab;
           }
           runBeforeRerender();
           renderTodoTabs();
