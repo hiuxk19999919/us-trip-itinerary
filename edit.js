@@ -605,33 +605,43 @@
       if (titleEl) day.title = titleEl.textContent.trim();
       if (placeEl) day.place = placeEl.textContent.trim();
       const nextItems = [];
-      document.querySelectorAll("#timeline-panel .timeline-item[data-item-index]").forEach((li) => {
-        const idx = Number(li.dataset.itemIndex);
-        const prev =
-          Number.isInteger(idx) && idx >= 0 ? day.items[idx] : null;
-        const time = li.querySelector(".timeline-time");
-        const title = li.querySelector("h4");
-        const region = li.querySelector(".chip[data-tag-key], .chip");
-        const note = li.querySelector(".timeline-note");
-        const item = {
-          ...(prev || {}),
-          time: time ? time.textContent.trim() || "Time" : prev?.time || "Time",
-          title: title ? title.textContent.trim() || "New stop" : prev?.title || "New stop",
-          region: region
-            ? region.textContent.trim() || prev?.region || "Trip"
-            : prev?.region || "Trip",
-          note: note ? note.textContent.trim() : prev?.note || "",
-        };
-        if (region) {
-          const oldKey = region.dataset.tagKey || prev?.region || "";
-          const newKey = item.region;
-          if (oldKey && newKey && oldKey !== newKey && api.renameTagKey) {
-            api.renameTagKey(oldKey, newKey);
-            region.dataset.tagKey = newKey;
+      const byId = Object.fromEntries(
+        (day.items || [])
+          .filter((item) => item && item.id)
+          .map((item) => [item.id, item])
+      );
+      document
+        .querySelectorAll("#timeline-panel .timeline-item[data-reorder-id], #timeline-panel .timeline-item[data-item-index]")
+        .forEach((li) => {
+          const reorderId = li.dataset.reorderId;
+          const idx = Number(li.dataset.itemIndex);
+          const prev =
+            (reorderId && byId[reorderId]) ||
+            (Number.isInteger(idx) && idx >= 0 ? day.items[idx] : null);
+          const time = li.querySelector(".timeline-time");
+          const title = li.querySelector("h4");
+          const region = li.querySelector(".chip[data-tag-key], .chip");
+          const note = li.querySelector(".timeline-note");
+          const item = {
+            ...(prev || {}),
+            id: reorderId || prev?.id,
+            time: time ? time.textContent.trim() || "Time" : prev?.time || "Time",
+            title: title ? title.textContent.trim() || "New stop" : prev?.title || "New stop",
+            region: region
+              ? region.textContent.trim() || prev?.region || "Trip"
+              : prev?.region || "Trip",
+            note: note ? note.textContent.trim() : prev?.note || "",
+          };
+          if (region) {
+            const oldKey = region.dataset.tagKey || prev?.region || "";
+            const newKey = item.region;
+            if (oldKey && newKey && oldKey !== newKey && api.renameTagKey) {
+              api.renameTagKey(oldKey, newKey);
+              region.dataset.tagKey = newKey;
+            }
           }
-        }
-        nextItems.push(item);
-      });
+          nextItems.push(item);
+        });
       if (nextItems.length) day.items = nextItems;
     }
 

@@ -1254,8 +1254,41 @@ body:not(.edit-mode) .tag-tone-picker {
   padding: 0 0 18px 36px;
 }
 
+.timeline-item.is-editing-item {
+  padding-left: 52px;
+}
+
 .timeline-item:last-child {
   padding-bottom: 0;
+}
+
+.timeline-drag {
+  position: absolute;
+  left: 28px;
+  top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1em;
+  opacity: 0.45;
+  cursor: grab;
+  user-select: none;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+body.edit-mode .timeline-item.is-draggable {
+  cursor: grab;
+}
+
+.timeline-item.is-dragging {
+  opacity: 0.45;
+}
+
+.timeline-item.is-drag-over {
+  outline: 2px dashed var(--ink);
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 
 .timeline-dot {

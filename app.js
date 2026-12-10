@@ -815,12 +815,26 @@
     return place.split(/[·,→]/)[0].trim() || "Trip";
   }
 
+  function newTimelineItemId() {
+    return `stop-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  function ensureTimelineItemIds(day) {
+    if (!day || !Array.isArray(day.items)) return;
+    day.items.forEach((item) => {
+      if (!item || typeof item !== "object") return;
+      if (!item.id) item.id = newTimelineItemId();
+    });
+  }
+
   function addTimelineItem() {
     if (!isEditMode()) return;
     const day = DAYS.find((d) => d.id === activeId) || DAYS[0];
     if (!day) return;
     runBeforeRerender();
+    ensureTimelineItemIds(day);
     day.items.push({
+      id: newTimelineItemId(),
       time: "Time",
       title: "New stop",
       region: defaultRegionForDay(day),
@@ -831,15 +845,33 @@
     window.dispatchEvent(new CustomEvent("trip-days-changed"));
   }
 
-  function removeTimelineItem(index) {
+  function removeTimelineItem(itemId) {
     if (!isEditMode()) return;
     const day = DAYS.find((d) => d.id === activeId) || DAYS[0];
     if (!day || !Array.isArray(day.items)) return;
-    const idx = Number(index);
-    if (!Number.isInteger(idx) || idx < 0 || idx >= day.items.length) return;
+    ensureTimelineItemIds(day);
     if (day.items.length <= 1) return;
+    const next = day.items.filter((item) => item.id !== itemId);
+    if (next.length === day.items.length) return;
     runBeforeRerender();
-    day.items.splice(idx, 1);
+    day.items = next;
+    renderTimeline(false);
+    runAfterRerender();
+    window.dispatchEvent(new CustomEvent("trip-days-changed"));
+  }
+
+  function reorderTimelineItems(orderedIds) {
+    if (!isEditMode()) return;
+    const day = DAYS.find((d) => d.id === activeId) || DAYS[0];
+    if (!day || !Array.isArray(day.items)) return;
+    ensureTimelineItemIds(day);
+    runBeforeRerender();
+    const byId = Object.fromEntries(day.items.map((item) => [item.id, item]));
+    const next = orderedIds.map((id) => byId[id]).filter(Boolean);
+    day.items.forEach((item) => {
+      if (!orderedIds.includes(item.id)) next.push(item);
+    });
+    day.items = next;
     renderTimeline(false);
     runAfterRerender();
     window.dispatchEvent(new CustomEvent("trip-days-changed"));
@@ -848,6 +880,7 @@
   function renderTimeline(animate) {
     if (!panel) return;
     const day = DAYS.find((d) => d.id === activeId) || DAYS[0];
+    ensureTimelineItemIds(day);
     const editing = isEditMode();
     const canRemove = editing && day.items.length > 1;
 
@@ -862,14 +895,18 @@
         ${day.items
           .map((item, index) => {
             const removeBtn = canRemove
-              ? `<button type="button" class="timeline-remove" data-timeline-remove="${index}" aria-label="Remove stop">Delete</button>`
+              ? `<button type="button" class="timeline-remove" data-timeline-remove="${escapeHtml(item.id)}" aria-label="Remove stop">Delete</button>`
+              : "";
+            const dragHandle = editing
+              ? `<span class="timeline-drag" aria-hidden="true" title="Drag to reorder">⠿</span>`
               : "";
             const noteHtml =
               item.note || editing
                 ? `<p class="timeline-note">${escapeHtml(item.note || "")}</p>`
                 : "";
             return `
-          <li class="timeline-item${editing ? " is-editing-item" : ""}" data-item-index="${index}">
+          <li class="timeline-item${editing ? " is-editing-item is-draggable" : ""}" data-item-index="${index}" data-reorder-id="${escapeHtml(item.id)}">
+            ${dragHandle}
             <span class="timeline-dot" aria-hidden="true"></span>
             <p class="timeline-time">${escapeHtml(item.time)}</p>
             <div class="timeline-body">
@@ -905,6 +942,10 @@
       panel.querySelector("#timeline-add-btn")?.addEventListener("click", (e) => {
         e.preventDefault();
         addTimelineItem();
+      });
+      const list = panel.querySelector(".timeline");
+      enableListReorder(list, ".timeline-item[data-reorder-id]", (ids) => {
+        reorderTimelineItems(ids);
       });
     }
 
@@ -1159,7 +1200,7 @@
       el.addEventListener("dragstart", (e) => {
         if (
           e.target.closest(
-            ".todo-tab-label.is-editable, .todo-text.is-editable, .todo-remove, .todo-tab-remove, .todo-tab-add, input, a, .todo-add-row"
+            ".todo-tab-label.is-editable, .todo-text.is-editable, .todo-remove, .todo-tab-remove, .todo-tab-add, .timeline-remove, .timeline-add-row, .timeline-add-btn, .is-editable, input, a, .todo-add-row"
           )
         ) {
           e.preventDefault();
@@ -2037,6 +2078,7 @@
     getDays: () => DAYS,
     setDays: (next) => {
       DAYS = deepClone(next);
+      DAYS.forEach((day) => ensureTimelineItemIds(day));
     },
     getPlaces: () => PLACE_CARDS,
     setPlaces: (next) => {
