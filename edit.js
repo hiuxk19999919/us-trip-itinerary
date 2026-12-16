@@ -487,12 +487,8 @@
     sel?.addRange(range);
   }
 
-  const SINGLE_LINE_EDITABLE =
-    "h1, h2, h3, h4, .eyebrow, .chip, .place-when, .flight-date, .flight-no, .code, .city, .time-big, .timeline-time, .todo-tab-label, .todo-text, .stay-dates";
   const LIST_LINE_EDITABLE =
     ".place-details > li, .flight-facts > li, .stay-contact > li";
-  const MULTILINE_EDITABLE =
-    ".timeline-note, .place-addr, .section-intro p, .hero-lead, .body-text, .note-frame p, .todo-tab-hint";
 
   function disableEditing() {
     clearTagColorControls();
@@ -630,8 +626,8 @@
     if (day) {
       const titleEl = document.querySelector("#timeline-panel .day-header h3");
       const placeEl = document.querySelector("#timeline-panel .day-header p");
-      if (titleEl) day.title = titleEl.textContent.trim();
-      if (placeEl) day.place = placeEl.textContent.trim();
+      if (titleEl) day.title = editablePlainText(titleEl);
+      if (placeEl) day.place = editablePlainText(placeEl);
       const nextItems = [];
       const byId = Object.fromEntries(
         (day.items || [])
@@ -650,14 +646,15 @@
           const title = li.querySelector("h4");
           const region = li.querySelector(".chip[data-tag-key], .chip");
           const note = li.querySelector(".timeline-note");
+          const regionText = region
+            ? editablePlainText(region).replace(/\s+/g, " ").trim()
+            : "";
           const item = {
             ...(prev || {}),
             id: reorderId || prev?.id,
-            time: time ? time.textContent.trim() || "Time" : prev?.time || "Time",
-            title: title ? title.textContent.trim() || "New stop" : prev?.title || "New stop",
-            region: region
-              ? region.textContent.trim() || prev?.region || "Trip"
-              : prev?.region || "Trip",
+            time: time ? editablePlainText(time) || "Time" : prev?.time || "Time",
+            title: title ? editablePlainText(title) || "New stop" : prev?.title || "New stop",
+            region: regionText || prev?.region || "Trip",
             note: note ? editablePlainText(note) : prev?.note || "",
           };
           if (region) {
@@ -674,7 +671,7 @@
     }
 
     document.querySelectorAll("#stays .stay-card .chip[data-tag-key]").forEach((chip) => {
-      const label = chip.textContent.trim();
+      const label = editablePlainText(chip).replace(/\s+/g, " ").trim();
       if (!label) return;
       const oldKey = chip.dataset.tagKey || "";
       // Keep tone key as the city/label before "·" when present
@@ -692,7 +689,7 @@
       const text = li.querySelector(".todo-text");
       if (!id || !text) return;
       const todo = api.getTodos().find((t) => t.id === id);
-      if (todo) todo.text = text.textContent.trim();
+      if (todo) todo.text = editablePlainText(text);
     });
 
     document.querySelectorAll("#todo-tabs .todo-tab[data-todo-tab]").forEach((btn) => {
@@ -701,7 +698,7 @@
       if (!id || !labelEl) return;
       const tab = api.getTodoTabs?.().find((t) => t.id === id);
       if (tab) {
-        const next = labelEl.textContent.trim();
+        const next = editablePlainText(labelEl);
         if (next) tab.label = next;
       }
     });
@@ -710,7 +707,7 @@
     if (hintEl) {
       const tabId = api.getActiveTodoTab?.();
       const tab = api.getTodoTabs?.().find((t) => t.id === tabId);
-      if (tab) tab.hint = hintEl.textContent.trim();
+      if (tab) tab.hint = editablePlainText(hintEl);
     }
 
     document.querySelectorAll("#places-list .place-card[data-place-index]").forEach((card) => {
@@ -723,9 +720,9 @@
       const addr = card.querySelector(".place-addr");
       const queryEl = card.querySelector("input.place-query");
       const chip = card.querySelector(".chip[data-tag-key]");
-      if (when) place.when = when.textContent.trim();
-      if (h3) place.name = h3.textContent.trim() || "New place";
-      if (addr) place.address = addr.textContent.trim();
+      if (when) place.when = editablePlainText(when);
+      if (h3) place.name = editablePlainText(h3) || "New place";
+      if (addr) place.address = editablePlainText(addr);
       if (queryEl) {
         const raw = queryEl.value.trim();
         const normalized = api.normalizeMapQuery?.(raw) || raw;
@@ -738,8 +735,11 @@
         place.query = place.name || place.address || place.query;
       }
       if (chip) {
-        const label = chip.textContent.trim();
-        const parts = label.split("·").map((part) => part.trim()).filter(Boolean);
+        const label = editablePlainText(chip);
+        const parts = label
+          .split("·")
+          .map((part) => part.replace(/\s+/g, " ").trim())
+          .filter(Boolean);
         const nextArea = parts[0] || place.area || "New area";
         const oldKey = chip.dataset.tagKey || place.area || "";
         place.area = nextArea;
@@ -895,11 +895,7 @@
     const el = e.target?.closest?.(".is-editable");
     if (!el) return;
 
-    if (el.matches(SINGLE_LINE_EDITABLE)) {
-      e.preventDefault();
-      return;
-    }
-
+    // Lists: Enter adds another bullet; Shift+Enter soft-breaks inside the line.
     const listItem = el.matches(LIST_LINE_EDITABLE)
       ? el
       : el.closest(LIST_LINE_EDITABLE);
@@ -915,11 +911,10 @@
       return;
     }
 
-    if (el.matches(MULTILINE_EDITABLE) || e.shiftKey || listItem) {
-      e.preventDefault();
-      document.execCommand("insertLineBreak");
-      setDirty(true);
-    }
+    // All other text: Enter inserts a line break (keeps formatting, survives save).
+    e.preventDefault();
+    document.execCommand("insertLineBreak");
+    setDirty(true);
   });
 
   window.addEventListener("trip-todos-changed", () => {

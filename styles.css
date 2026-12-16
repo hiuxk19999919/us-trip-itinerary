@@ -2328,12 +2328,19 @@ body.edit-mode .is-editable {
   outline-offset: 3px;
   border-radius: 2px;
   cursor: text;
+  white-space: pre-wrap;
 }
 
 body.edit-mode .is-editable:focus {
   outline-style: solid;
   outline-color: var(--ink);
   background: color-mix(in srgb, var(--yellow) 55%, transparent);
+}
+
+body.edit-mode .chip.is-editable,
+body.edit-mode .todo-tab-label.is-editable,
+body.edit-mode .todo-text.is-editable {
+  white-space: pre-wrap;
 }
 
 body.edit-mode .hero-cta .btn {

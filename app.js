@@ -748,7 +748,7 @@
   function regionChip(region) {
     if (!region) return "";
     const tone = toneForTag(region, "none");
-    return `<span class="chip ${chipToneClass(tone)}" data-tag-key="${escapeHtml(region)}">${escapeHtml(region)}</span>`;
+    return `<span class="chip ${chipToneClass(tone)}" data-tag-key="${escapeHtml(region)}">${formatMultilineHtml(region)}</span>`;
   }
 
   function escapeHtml(str) {
@@ -757,6 +757,10 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function formatMultilineHtml(str) {
+    return escapeHtml(str || "").replace(/\n/g, "<br>");
   }
 
   let btnTones = {
@@ -955,8 +959,8 @@
     panel.innerHTML = `
       <div class="day-header">
         <div>
-          <h3>${escapeHtml(day.title)}</h3>
-          <p>${escapeHtml(day.place)}</p>
+          <h3>${formatMultilineHtml(day.title)}</h3>
+          <p>${formatMultilineHtml(day.place)}</p>
         </div>
       </div>
       <ol class="timeline">
@@ -970,16 +974,16 @@
               : "";
             const noteHtml =
               item.note || editing
-                ? `<p class="timeline-note">${escapeHtml(item.note || "").replace(/\n/g, "<br>")}</p>`
+                ? `<p class="timeline-note">${formatMultilineHtml(item.note || "")}</p>`
                 : "";
             return `
           <li class="timeline-item${editing ? " is-editing-item is-draggable" : ""}" data-item-index="${index}" data-reorder-id="${escapeHtml(item.id)}">
             ${dragHandle}
             <span class="timeline-dot" aria-hidden="true"></span>
-            <p class="timeline-time">${escapeHtml(item.time)}</p>
+            <p class="timeline-time">${formatMultilineHtml(item.time)}</p>
             <div class="timeline-body">
               <div class="timeline-body-top">
-                <h4>${escapeHtml(item.title)}</h4>
+                <h4>${formatMultilineHtml(item.title)}</h4>
                 ${removeBtn}
               </div>
               ${regionChip(item.region)}
@@ -1320,16 +1324,16 @@
           </div>
           <div class="place-body">
             <div class="place-meta">
-              <span class="place-when">${escapeHtml(place.when || "")}</span>
+              <span class="place-when">${formatMultilineHtml(place.when || "")}</span>
               <span class="chip ${chipToneClass(toneForTag(place.area, place.tone || "none"))}" data-tag-key="${escapeHtml(place.area)}">${
                 editing
-                  ? escapeHtml(place.area)
-                  : `${escapeHtml(place.area)} · ${escapeHtml(place.kind)}`
+                  ? formatMultilineHtml(place.area)
+                  : `${formatMultilineHtml(place.area)} · ${escapeHtml(place.kind)}`
               }</span>
               ${kindSelect}
             </div>
-            <h3>${escapeHtml(place.name)}</h3>
-            <p class="place-addr">${escapeHtml(place.address || "")}</p>
+            <h3>${formatMultilineHtml(place.name)}</h3>
+            <p class="place-addr">${formatMultilineHtml(place.address || "")}</p>
             ${
               editing
                 ? `<div class="place-map-pin" data-place-pin="${index}">
@@ -1354,10 +1358,7 @@
             ${
               details
                 ? `<ul class="place-details">${details
-                    .map(
-                      (line) =>
-                        `<li>${escapeHtml(line).replace(/\n/g, "<br>")}</li>`
-                    )
+                    .map((line) => `<li>${formatMultilineHtml(line)}</li>`)
                     .join("")}</ul>`
                 : ""
             }
@@ -1668,7 +1669,7 @@
           aria-selected="${selected}"
         >
           ${editing ? `<span class="todo-drag" aria-hidden="true">⠿</span>` : ""}
-          <span class="todo-tab-label">${escapeHtml(tab.label)}</span>
+          <span class="todo-tab-label">${formatMultilineHtml(tab.label)}</span>
           <span class="todo-tab-count">${done}/${items.length}</span>
           ${remove}
         </button>`;
@@ -1724,7 +1725,7 @@
   function renderTodos() {
     if (!listEl) return;
     const tab = TODO_TABS.find((t) => t.id === activeTodoTab) || TODO_TABS[0];
-    if (hintEl) hintEl.textContent = tab.hint || "";
+    if (hintEl) hintEl.innerHTML = formatMultilineHtml(tab.hint || "");
     const editing = isEditMode();
 
     const items = todosForTab(activeTodoTab);
@@ -1750,7 +1751,7 @@
             <span class="todo-check-wrap" aria-hidden="true">
               <span class="todo-check${checked ? " is-checked" : ""}"></span>
             </span>
-            <span class="todo-text">${escapeHtml(todo.text)}</span>
+            <span class="todo-text">${formatMultilineHtml(todo.text)}</span>
           </div>
           ${removeBtn}
         </li>`;
@@ -1760,7 +1761,7 @@
           <label>
             <input type="checkbox" data-todo="${escapeHtml(todo.id)}" ${checked ? "checked" : ""} />
             <span class="todo-check" aria-hidden="true"></span>
-            <span class="todo-text">${escapeHtml(todo.text)}</span>
+            <span class="todo-text">${formatMultilineHtml(todo.text)}</span>
           </label>
         </li>`;
         })
