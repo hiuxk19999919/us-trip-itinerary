@@ -73,6 +73,7 @@
     "#main .place-when",
     "#main .place-addr",
     "#main .place-details li",
+    "#main .place-card .chip[data-tag-key]",
     "#main .stay-dates",
     "#main .stay-addr",
     "#main .stay-contact li",
@@ -287,7 +288,7 @@
     if (el.matches(".todo-tab-hint") || el.closest(".todo-tab-hint")) {
       return el.matches(".todo-tab-hint");
     }
-    if (el.closest("a, button, input, textarea, .place-map, .link-row, .place-actions, .hero-cta, .world-clock, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-add-row, .todo-remove, .todo-tab-add, .todo-tab-remove, .timeline-add-row, .timeline-remove, .stay-remove, .tag-tone-edit, .tag-tone-picker, .nav, .edit-actions, .text-format-tools, #todo-sync-status, .todo-sync-line, #weather-cities, #weather-strip, #weather-subtitle, #weather-refresh")) {
+    if (el.closest("a, button, input, textarea, select, .place-map, .place-map-pin, .place-kind-field, .place-kind-composer, .link-row, .place-actions, .hero-cta, .world-clock, .day-switcher, .place-filters, .todo-tabs, .todo-progress, .todo-add-row, .todo-remove, .todo-tab-add, .todo-tab-remove, .timeline-add-row, .timeline-remove, .stay-remove, .place-remove, .place-add-row, .tag-tone-edit, .tag-tone-picker, .nav, .edit-actions, .text-format-tools, #todo-sync-status, .todo-sync-line, #weather-cities, #weather-strip, #weather-subtitle, #weather-refresh")) {
       return false;
     }
     if (el.id === "todo-sync-status" || el.querySelector("#todo-sync-status")) {
@@ -470,6 +471,29 @@
     e.stopPropagation();
   }
 
+  function editablePlainText(el) {
+    if (!el) return "";
+    return (el.innerText || el.textContent || "").replace(/\u00a0/g, " ").trim();
+  }
+
+  function focusEditableEnd(el) {
+    if (!el) return;
+    el.focus();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+  }
+
+  const SINGLE_LINE_EDITABLE =
+    "h1, h2, h3, h4, .eyebrow, .chip, .place-when, .flight-date, .flight-no, .code, .city, .time-big, .timeline-time, .todo-tab-label, .todo-text, .stay-dates";
+  const LIST_LINE_EDITABLE =
+    ".place-details > li, .flight-facts > li, .stay-contact > li";
+  const MULTILINE_EDITABLE =
+    ".timeline-note, .place-addr, .section-intro p, .hero-lead, .body-text, .note-frame p, .todo-tab-hint";
+
   function disableEditing() {
     clearTagColorControls();
     clearStayRemoveControls();
@@ -551,6 +575,7 @@
       staticHtml,
       days: clone(api.getDays()),
       places: clone(api.getPlaces()),
+      placeKinds: clone(api.getPlaceKinds?.() || []),
       todos: clone(api.getTodos()),
       todoTabs: clone(api.getTodoTabs?.() || []),
       tagTones: clone(api.getTagTones?.() || {}),
@@ -585,6 +610,9 @@
 
     if (Array.isArray(snap.days)) api.setDays(snap.days);
     if (Array.isArray(snap.places)) api.setPlaces(snap.places);
+    if (Array.isArray(snap.placeKinds) && api.setPlaceKinds) {
+      api.setPlaceKinds(snap.placeKinds);
+    }
     if (Array.isArray(snap.todos)) api.setTodos(snap.todos);
     if (Array.isArray(snap.todoTabs) && api.setTodoTabs) api.setTodoTabs(snap.todoTabs);
     if (snap.tagTones && api.setTagTones) api.setTagTones(snap.tagTones);
@@ -630,7 +658,7 @@
             region: region
               ? region.textContent.trim() || prev?.region || "Trip"
               : prev?.region || "Trip",
-            note: note ? note.textContent.trim() : prev?.note || "",
+            note: note ? editablePlainText(note) : prev?.note || "",
           };
           if (region) {
             const oldKey = region.dataset.tagKey || prev?.region || "";
@@ -693,11 +721,41 @@
       const when = card.querySelector(".place-when");
       const h3 = card.querySelector("h3");
       const addr = card.querySelector(".place-addr");
+      const queryEl = card.querySelector("input.place-query");
+      const chip = card.querySelector(".chip[data-tag-key]");
       if (when) place.when = when.textContent.trim();
-      if (h3) place.name = h3.textContent.trim();
+      if (h3) place.name = h3.textContent.trim() || "New place";
       if (addr) place.address = addr.textContent.trim();
-      const details = [...card.querySelectorAll(".place-details li")].map((li) => li.textContent.trim());
-      if (details.length) place.details = details;
+      if (queryEl) {
+        const raw = queryEl.value.trim();
+        const normalized = api.normalizeMapQuery?.(raw) || raw;
+        place.query =
+          normalized || place.name || place.address || place.query || "New place";
+        if (normalized && queryEl.value !== normalized) {
+          queryEl.value = normalized;
+        }
+      } else if (!place.query || place.query === "New place") {
+        place.query = place.name || place.address || place.query;
+      }
+      if (chip) {
+        const label = chip.textContent.trim();
+        const parts = label.split("·").map((part) => part.trim()).filter(Boolean);
+        const nextArea = parts[0] || place.area || "New area";
+        const oldKey = chip.dataset.tagKey || place.area || "";
+        place.area = nextArea;
+        if (oldKey && nextArea && oldKey !== nextArea && api.renameTagKey) {
+          api.renameTagKey(oldKey, nextArea);
+        }
+        chip.dataset.tagKey = nextArea;
+      }
+      const kindSelect = card.querySelector(".place-kind-select");
+      if (kindSelect && kindSelect.value && kindSelect.value !== "__add__") {
+        place.kind = kindSelect.value;
+      }
+      const details = [...card.querySelectorAll(".place-details li")]
+        .map((li) => editablePlainText(li))
+        .filter(Boolean);
+      place.details = details;
     });
   }
 
@@ -708,6 +766,7 @@
     savedSnapshot = takeSnapshot();
     api.refreshTodoList?.();
     api.refreshTimeline?.();
+    api.refreshPlaces?.();
     enableEditing();
     dirty = false;
     document.body.classList.remove("is-dirty");
@@ -731,6 +790,7 @@
     document.body.classList.remove("edit-toolbar-open");
     api.refreshTodoList?.();
     api.refreshTimeline?.();
+    api.refreshPlaces?.();
     dirty = false;
     document.body.classList.remove("is-dirty");
     setBtnVisible(btnEdit, true);
@@ -821,7 +881,43 @@
 
   document.addEventListener("input", (e) => {
     if (!editing) return;
-    if (e.target && e.target.closest && e.target.closest(".is-editable, .todo-add-input")) {
+    if (
+      e.target &&
+      e.target.closest &&
+      e.target.closest(".is-editable, .todo-add-input, input.place-query")
+    ) {
+      setDirty(true);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!editing || e.key !== "Enter" || e.isComposing) return;
+    const el = e.target?.closest?.(".is-editable");
+    if (!el) return;
+
+    if (el.matches(SINGLE_LINE_EDITABLE)) {
+      e.preventDefault();
+      return;
+    }
+
+    const listItem = el.matches(LIST_LINE_EDITABLE)
+      ? el
+      : el.closest(LIST_LINE_EDITABLE);
+    if (listItem && !e.shiftKey) {
+      e.preventDefault();
+      const next = document.createElement("li");
+      next.contentEditable = "true";
+      next.spellcheck = true;
+      next.classList.add("is-editable");
+      listItem.after(next);
+      focusEditableEnd(next);
+      setDirty(true);
+      return;
+    }
+
+    if (el.matches(MULTILINE_EDITABLE) || e.shiftKey || listItem) {
+      e.preventDefault();
+      document.execCommand("insertLineBreak");
       setDirty(true);
     }
   });
@@ -831,6 +927,10 @@
   });
 
   window.addEventListener("trip-days-changed", () => {
+    if (editing) setDirty(true);
+  });
+
+  window.addEventListener("trip-places-changed", () => {
     if (editing) setDirty(true);
   });
 

@@ -1,14 +1,82 @@
 (() => {
   "use strict";
 
+  function normalizeMapQuery(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return "";
+
+    const looksLikeUrl =
+      /^https?:\/\//i.test(text) ||
+      /^maps\.app\.goo\.gl\//i.test(text) ||
+      /^goo\.gl\/maps\//i.test(text) ||
+      /^maps\.google\./i.test(text) ||
+      /^www\.google\.[^/\s]+\/maps/i.test(text);
+
+    if (!looksLikeUrl) return text;
+
+    let href = text;
+    if (!/^https?:\/\//i.test(href)) href = `https://${href}`;
+
+    try {
+      const url = new URL(href);
+      const host = url.hostname.replace(/^www\./, "");
+      const isMapsHost =
+        host === "maps.google.com" ||
+        host.startsWith("maps.google.") ||
+        host === "google.com" ||
+        host.endsWith(".google.com") ||
+        host === "goo.gl" ||
+        host === "maps.app.goo.gl";
+
+      if (!isMapsHost && !/\/maps/i.test(url.pathname)) return text;
+
+      const q =
+        url.searchParams.get("q") ||
+        url.searchParams.get("query") ||
+        url.searchParams.get("destination") ||
+        url.searchParams.get("daddr");
+      if (q && q.trim()) return q.trim();
+
+      const at = url.pathname.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+      if (at) return `${at[1]},${at[2]}`;
+
+      const bang = url.pathname.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+      if (bang) return `${bang[1]},${bang[2]}`;
+
+      const place = url.pathname.match(/\/maps\/place\/([^/@]+)/i);
+      if (place?.[1]) {
+        try {
+          return decodeURIComponent(place[1].replace(/\+/g, " "));
+        } catch (_) {
+          return place[1].replace(/\+/g, " ");
+        }
+      }
+
+      const searchPath = url.pathname.match(/\/maps\/search\/([^/@]+)/i);
+      if (searchPath?.[1]) {
+        try {
+          return decodeURIComponent(searchPath[1].replace(/\+/g, " "));
+        } catch (_) {
+          return searchPath[1].replace(/\+/g, " ");
+        }
+      }
+    } catch (_) {
+      /* fall through */
+    }
+
+    return text;
+  }
+
   const mapSearch = (q) =>
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(normalizeMapQuery(q) || q)}`;
   const mapDir = (origin, destination) =>
-    `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`;
+    `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(normalizeMapQuery(origin) || origin)}&destination=${encodeURIComponent(normalizeMapQuery(destination) || destination)}`;
   const mapNavTo = (destination) =>
-    `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
-  const mapEmbed = (q) =>
-    `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=15&hl=en&output=embed`;
+    `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(normalizeMapQuery(destination) || destination)}`;
+  const mapEmbed = (q) => {
+    const pin = normalizeMapQuery(q) || q;
+    return `https://maps.google.com/maps?q=${encodeURIComponent(pin)}&z=15&hl=en&output=embed`;
+  };
 
   const PLACES = {
     hkg: "Hong Kong International Airport",
@@ -418,9 +486,9 @@
         },
         {
           time: "10:50 CST departs",
-          title: "Fly home · AA127 → CX381",
+          title: "Fly home · CX891",
           region: "Dallas",
-          note: "DFW → Shanghai Pudong (PVG) → HKG · same-day PVG connection (no layover tour, ~2h+ transfer) · total 21h15m · arrive HKG 2 Feb 22:05 HKT",
+          note: "DFW → HKG direct · Cathay Pacific CX891 · 16h45m · depart 23:30 CST 1 Feb · arrive 06:15 HKT 3 Feb",
           map: mapSearch(PLACES.dfw),
           route: {
             label: "DFW → HKG (airport info)",
@@ -902,7 +970,7 @@
               : "";
             const noteHtml =
               item.note || editing
-                ? `<p class="timeline-note">${escapeHtml(item.note || "")}</p>`
+                ? `<p class="timeline-note">${escapeHtml(item.note || "").replace(/\n/g, "<br>")}</p>`
                 : "";
             return `
           <li class="timeline-item${editing ? " is-editing-item is-draggable" : ""}" data-item-index="${index}" data-reorder-id="${escapeHtml(item.id)}">
@@ -959,32 +1027,208 @@
   renderSwitcher();
   renderTimeline(false);
 
-  const PLACE_KINDS = ["All", ...Array.from(new Set(PLACE_CARDS.map((p) => p.kind)))];
   const PLACE_FILTER_ALIASES = { 全部: "All", 機場: "Airport", 住宿: "Stay", 景點: "Sight", 會議: "Conference" };
+  const PLACE_KIND_DEFAULTS = ["Airport", "Stay", "Sight", "Conference"];
+  let PLACE_KINDS_CUSTOM = [];
+
+  function placeKindOptions() {
+    const kinds = [];
+    const add = (kind) => {
+      const name = String(kind || "").trim();
+      if (!name || name === "All" || kinds.includes(name)) return;
+      kinds.push(name);
+    };
+    PLACE_KIND_DEFAULTS.forEach(add);
+    PLACE_KINDS_CUSTOM.forEach(add);
+    PLACE_CARDS.forEach((place) => add(place.kind));
+    return kinds;
+  }
+
+  function placeKinds() {
+    return ["All", ...placeKindOptions()];
+  }
 
   function normalizePlaceFilter(kind) {
     const mapped = PLACE_FILTER_ALIASES[kind] || kind;
-    return PLACE_KINDS.includes(mapped) ? mapped : "All";
+    return placeKinds().includes(mapped) ? mapped : "All";
+  }
+
+  function addPlaceKind(rawName) {
+    const name = String(rawName || "").trim();
+    if (!name || name === "All") return null;
+    if (PLACE_FILTER_ALIASES[name]) return PLACE_FILTER_ALIASES[name];
+    if (!placeKindOptions().includes(name)) {
+      PLACE_KINDS_CUSTOM.push(name);
+    }
+    return name;
+  }
+
+  function setPlaceKindForCard(index, kind) {
+    if (!isEditMode()) return;
+    const idx = Number(index);
+    const place = PLACE_CARDS[idx];
+    if (!place) return;
+    const next = addPlaceKind(kind) || place.kind || "Sight";
+    place.kind = next;
+    runBeforeRerender();
+    renderPlaceFilters();
+    renderPlaces();
+    runAfterRerender();
+    window.dispatchEvent(new CustomEvent("trip-places-changed"));
   }
 
   let placeFilter = "All";
+  let placeKindComposer = null; // null | { forIndex: number|null }
+
+  function openPlaceKindComposer(forIndex = null) {
+    if (!isEditMode()) return;
+    placeKindComposer = {
+      forIndex: Number.isInteger(Number(forIndex)) ? Number(forIndex) : null,
+    };
+    runBeforeRerender();
+    renderPlaceFilters();
+    renderPlaces();
+    runAfterRerender();
+    window.setTimeout(() => {
+      document.getElementById("place-kind-new-input")?.focus();
+    }, 0);
+  }
+
+  function closePlaceKindComposer() {
+    placeKindComposer = null;
+    runBeforeRerender();
+    renderPlaceFilters();
+    renderPlaces();
+    runAfterRerender();
+  }
+
+  function submitPlaceKindComposer(rawName) {
+    if (!isEditMode()) return;
+    const next = addPlaceKind(rawName);
+    if (!next) {
+      document.getElementById("place-kind-new-input")?.focus();
+      return;
+    }
+    const idx = placeKindComposer?.forIndex;
+    if (Number.isInteger(idx) && PLACE_CARDS[idx]) {
+      PLACE_CARDS[idx].kind = next;
+    }
+    placeKindComposer = null;
+    placeFilter = next;
+    runBeforeRerender();
+    renderPlaceFilters();
+    renderPlaces();
+    runAfterRerender();
+    window.dispatchEvent(new CustomEvent("trip-places-changed"));
+  }
+
+  function placeKindComposerHtml() {
+    if (!placeKindComposer) return "";
+    return `
+      <div class="place-kind-composer" id="place-kind-composer">
+        <input
+          id="place-kind-new-input"
+          class="place-kind-new-input"
+          type="text"
+          maxlength="32"
+          placeholder="e.g. Food"
+          aria-label="New place type"
+        />
+        <button type="button" class="place-kind-new-save" id="place-kind-new-save">Add</button>
+        <button type="button" class="place-kind-new-cancel" id="place-kind-new-cancel">Cancel</button>
+      </div>`;
+  }
+
+  function bindPlaceKindComposer(root) {
+    const box = root?.querySelector?.("#place-kind-composer");
+    if (!box) return;
+    const input = box.querySelector("#place-kind-new-input");
+    box.querySelector("#place-kind-new-save")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      submitPlaceKindComposer(input?.value || "");
+    });
+    box.querySelector("#place-kind-new-cancel")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      closePlaceKindComposer();
+    });
+    input?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitPlaceKindComposer(input.value || "");
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closePlaceKindComposer();
+      }
+    });
+  }
+
+  function addPlaceCard() {
+    if (!isEditMode()) return;
+    runBeforeRerender();
+    const kind = placeFilter !== "All" ? placeFilter : "Sight";
+    PLACE_CARDS.push({
+      area: "New area",
+      kind,
+      tone: "none",
+      name: "New place",
+      address: "Address",
+      query: "",
+      when: "When",
+      navFrom: null,
+      details: ["Add details…"],
+    });
+    renderPlaceFilters();
+    renderPlaces();
+    runAfterRerender();
+    window.dispatchEvent(new CustomEvent("trip-places-changed"));
+  }
+
+  function removePlaceCard(index) {
+    if (!isEditMode()) return;
+    const idx = Number(index);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= PLACE_CARDS.length) return;
+    runBeforeRerender();
+    PLACE_CARDS.splice(idx, 1);
+    if (
+      placeFilter !== "All" &&
+      !PLACE_CARDS.some((place) => place.kind === placeFilter)
+    ) {
+      placeFilter = "All";
+    }
+    renderPlaceFilters();
+    renderPlaces();
+    runAfterRerender();
+    window.dispatchEvent(new CustomEvent("trip-places-changed"));
+  }
 
   function renderPlaceFilters() {
     const filtersEl = document.getElementById("place-filters");
     if (!filtersEl) return;
+    const kinds = placeKinds();
+    const editing = isEditMode();
+    if (!editing) placeKindComposer = null;
+    placeFilter = normalizePlaceFilter(placeFilter);
 
-    filtersEl.innerHTML = PLACE_KINDS.map((kind) => {
-      const selected = kind === placeFilter;
-      return `
+    filtersEl.innerHTML =
+      kinds
+        .map((kind) => {
+          const selected = kind === placeFilter;
+          return `
         <button
           type="button"
           class="place-filter${selected ? " is-active" : ""}"
           aria-pressed="${selected}"
           data-kind="${escapeHtml(kind)}"
         >${escapeHtml(kind)}</button>`;
-    }).join("");
+        })
+        .join("") +
+      (editing
+        ? placeKindComposer
+          ? placeKindComposerHtml()
+          : `<button type="button" class="place-filter place-filter-add" id="place-kind-add-btn">+ Type</button>`
+        : "");
 
-    filtersEl.querySelectorAll(".place-filter").forEach((btn) => {
+    filtersEl.querySelectorAll(".place-filter[data-kind]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const kind = btn.dataset.kind;
         if (!kind || kind === placeFilter) return;
@@ -995,37 +1239,76 @@
         runAfterRerender();
       });
     });
+
+    filtersEl.querySelector("#place-kind-add-btn")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      openPlaceKindComposer(null);
+    });
+    bindPlaceKindComposer(filtersEl);
   }
 
   function renderPlaces() {
     const rail = document.getElementById("places-list");
     if (!rail) return;
+    const editing = isEditMode();
 
     const indexed = PLACE_CARDS.map((place, index) => ({ place, index })).filter(
       ({ place }) => placeFilter === "All" || place.kind === placeFilter
     );
 
-    if (!indexed.length) {
+    if (!indexed.length && !editing) {
       rail.innerHTML = `<p class="place-empty">No places in this category yet.</p>`;
       return;
     }
 
-    rail.innerHTML = indexed
-      .map(({ place, index }) => {
-        const searchUrl = mapSearch(place.query);
-        const navUrl = place.navFrom
-          ? mapDir(place.navFrom, place.query)
-          : mapNavTo(place.query);
-        const embedUrl = mapEmbed(place.query);
-        const siteBtn = place.website
-          ? `<a class="${mapBtnClass("site")} map-btn-site" data-btn-key="site" href="${escapeHtml(place.website.url)}" target="_blank" rel="noopener">${escapeHtml(place.website.label)}</a>`
-          : "";
-        const callBtn = place.phone
-          ? `<a class="${mapBtnClass("call")}" data-btn-key="call" href="tel:${escapeHtml(place.phone)}">Call ${escapeHtml(place.phoneLabel || place.phone)}</a>`
-          : "";
+    rail.innerHTML =
+      indexed
+        .map(({ place, index }) => {
+          const searchUrl = mapSearch(place.query || place.name || place.address);
+          const navUrl = place.navFrom
+            ? mapDir(place.navFrom, place.query || place.name)
+            : mapNavTo(place.query || place.name);
+          const embedUrl = mapEmbed(place.query || place.name || place.address);
+          const siteBtn = place.website
+            ? `<a class="${mapBtnClass("site")} map-btn-site" data-btn-key="site" href="${escapeHtml(place.website.url)}" target="_blank" rel="noopener">${escapeHtml(place.website.label)}</a>`
+            : "";
+          const callBtn = place.phone
+            ? `<a class="${mapBtnClass("call")}" data-btn-key="call" href="tel:${escapeHtml(place.phone)}">Call ${escapeHtml(place.phoneLabel || place.phone)}</a>`
+            : "";
+          const removeBtn = editing
+            ? `<button type="button" class="place-remove" data-place-remove="${index}" aria-label="Delete place">Delete</button>`
+            : "";
+          const details =
+            place.details && place.details.length
+              ? place.details
+              : editing
+                ? [""]
+                : null;
 
-        return `
-        <article class="place-card frame" data-kind="${escapeHtml(place.kind)}" data-place-index="${index}">
+          const kindOptions = placeKindOptions();
+          if (place.kind && !kindOptions.includes(place.kind)) {
+            kindOptions.push(place.kind);
+          }
+          const kindSelect = editing
+            ? `<label class="place-kind-field">
+                <span class="place-kind-label">Type</span>
+                <select class="place-kind-select" data-place-kind="${index}" aria-label="Place type">
+                  ${kindOptions
+                    .map(
+                      (kind) =>
+                        `<option value="${escapeHtml(kind)}"${
+                          kind === place.kind ? " selected" : ""
+                        }>${escapeHtml(kind)}</option>`
+                    )
+                    .join("")}
+                  <option value="__add__">+ Add type…</option>
+                </select>
+              </label>`
+            : "";
+
+          return `
+        <article class="place-card frame${editing ? " is-editing-place" : ""}" data-kind="${escapeHtml(place.kind)}" data-place-index="${index}">
+          ${removeBtn}
           <div class="place-map">
             <iframe
               title="${escapeHtml(place.name)} map"
@@ -1037,28 +1320,138 @@
           </div>
           <div class="place-body">
             <div class="place-meta">
-              <span class="place-when">${escapeHtml(place.when)}</span>
-              <span class="chip ${chipToneClass(toneForTag(place.area, place.tone || "none"))}" data-tag-key="${escapeHtml(place.area)}">${escapeHtml(place.area)} · ${escapeHtml(place.kind)}</span>
+              <span class="place-when">${escapeHtml(place.when || "")}</span>
+              <span class="chip ${chipToneClass(toneForTag(place.area, place.tone || "none"))}" data-tag-key="${escapeHtml(place.area)}">${
+                editing
+                  ? escapeHtml(place.area)
+                  : `${escapeHtml(place.area)} · ${escapeHtml(place.kind)}`
+              }</span>
+              ${kindSelect}
             </div>
             <h3>${escapeHtml(place.name)}</h3>
-            <p class="place-addr">${escapeHtml(place.address)}</p>
+            <p class="place-addr">${escapeHtml(place.address || "")}</p>
             ${
-              place.details && place.details.length
-                ? `<ul class="place-details">${place.details
-                    .map((line) => `<li>${escapeHtml(line)}</li>`)
+              editing
+                ? `<div class="place-map-pin" data-place-pin="${index}">
+              <p class="place-map-pin-title">地圖定位</p>
+              <p class="place-map-pin-help">去 Google Maps 開個地點 → 撳「分享」→「複製連結」→ 貼喺下面</p>
+              <div class="place-map-pin-row">
+                <input
+                  class="place-query"
+                  type="url"
+                  inputmode="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="貼 Google Maps 連結呢度"
+                  value="${escapeHtml(place.query || "")}"
+                  aria-label="Google Maps link"
+                />
+                <button type="button" class="place-map-paste" data-place-paste="${index}">Paste</button>
+              </div>
+            </div>`
+                : ""
+            }
+            ${
+              details
+                ? `<ul class="place-details">${details
+                    .map(
+                      (line) =>
+                        `<li>${escapeHtml(line).replace(/\n/g, "<br>")}</li>`
+                    )
                     .join("")}</ul>`
                 : ""
             }
-            <div class="place-actions">
+            ${
+              editing
+                ? ""
+                : `<div class="place-actions">
               ${siteBtn}
               ${callBtn}
               <a class="${mapBtnClass("map")}" data-btn-key="map" href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener">Map details</a>
               <a class="${mapBtnClass("route")} map-btn-route" data-btn-key="route" href="${escapeHtml(navUrl)}" target="_blank" rel="noopener">Directions</a>
-            </div>
+            </div>`
+            }
           </div>
         </article>`;
-      })
-      .join("");
+        })
+        .join("") +
+      (editing
+        ? `<div class="place-add-row">
+            <button type="button" class="place-add-btn" id="place-add-btn">+ Add place</button>
+          </div>`
+        : !indexed.length
+          ? `<p class="place-empty">No places in this category yet.</p>`
+          : "");
+
+    if (editing) {
+      rail.querySelectorAll("[data-place-remove]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          removePlaceCard(btn.dataset.placeRemove);
+        });
+      });
+      rail.querySelector("#place-add-btn")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        addPlaceCard();
+      });
+
+      rail.querySelectorAll(".place-kind-select").forEach((select) => {
+        select.addEventListener("change", () => {
+          const idx = select.dataset.placeKind;
+          const value = select.value;
+          if (value === "__add__") {
+            openPlaceKindComposer(idx);
+            return;
+          }
+          setPlaceKindForCard(idx, value);
+        });
+      });
+
+      const applyMapPin = (index, raw, inputEl) => {
+        const idx = Number(index);
+        const place = PLACE_CARDS[idx];
+        if (!place) return;
+        const normalized = normalizeMapQuery(raw) || String(raw || "").trim();
+        const next =
+          normalized || place.name || place.address || place.query || "New place";
+        place.query = next;
+        if (inputEl && inputEl.value !== next) inputEl.value = next;
+        const card = rail.querySelector(`[data-place-index="${idx}"]`);
+        const iframe = card?.querySelector(".place-map iframe");
+        if (iframe) {
+          iframe.src = mapEmbed(next);
+        }
+        window.dispatchEvent(new CustomEvent("trip-places-changed"));
+      };
+
+      rail.querySelectorAll(".place-query").forEach((input) => {
+        const card = input.closest("[data-place-index]");
+        const idx = card?.dataset.placeIndex;
+        input.addEventListener("change", () => applyMapPin(idx, input.value, input));
+        input.addEventListener("paste", () => {
+          window.setTimeout(() => applyMapPin(idx, input.value, input), 0);
+        });
+      });
+
+      rail.querySelectorAll("[data-place-paste]").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const idx = btn.dataset.placePaste;
+          const card = rail.querySelector(`[data-place-index="${idx}"]`);
+          const input = card?.querySelector(".place-query");
+          try {
+            const text = await navigator.clipboard.readText();
+            if (input) input.value = text.trim();
+            applyMapPin(idx, text, input);
+          } catch (_) {
+            input?.focus();
+            input?.select();
+          }
+        });
+      });
+    }
   }
 
   renderPlaceFilters();
@@ -2082,8 +2475,16 @@
     },
     getPlaces: () => PLACE_CARDS,
     setPlaces: (next) => {
+      if (!Array.isArray(next)) return;
       PLACE_CARDS = deepClone(next);
     },
+    refreshPlaces: () => {
+      renderPlaceFilters();
+      renderPlaces();
+    },
+    addPlaceCard,
+    removePlaceCard,
+    normalizeMapQuery,
     getTodos: () => TODOS,
     getChecks: () => deepClone(todoState),
     setTodos: (next) => {
@@ -2123,6 +2524,20 @@
     setPlaceFilter: (kind) => {
       placeFilter = normalizePlaceFilter(kind);
     },
+    getPlaceKinds: () => placeKindOptions(),
+    setPlaceKinds: (next) => {
+      if (!Array.isArray(next)) return;
+      PLACE_KINDS_CUSTOM = next
+        .map((kind) => String(kind || "").trim())
+        .filter(
+          (kind) =>
+            kind &&
+            kind !== "All" &&
+            !PLACE_KIND_DEFAULTS.includes(kind)
+        );
+    },
+    addPlaceKind,
+    openPlaceKindComposer,
     getTagTones: () => deepClone(tagTones),
     setTagTones: (next) => {
       if (!next || typeof next !== "object") return;
